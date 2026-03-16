@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MCET Hub | Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/blueimp-md5/2.19.0/js/md5.min.js"></script>
+<script src="api.js"></script>
+<script src="data.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f2f8;--panel:#ffffff;--card:#f8f9fc;--card2:#eef0f6;
+  --border:rgba(0,0,0,0.10);--accent:#f97316;--glow:rgba(249,115,22,0.22);
+  --text:#1a1f2e;--muted:#64748b;--sub:#4a5568;
+  --success:#22c55e;--danger:#ef4444;--blue:#3b82f6;--purple:#8b5cf6;--teal:#14b8a6;
+  --font:'Outfit',sans-serif;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--text);display:flex}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:rgba(249,115,22,.3);border-radius:4px}
+
+/* ── SIDEBAR ── */
+.sidebar{width:248px;min-width:248px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh;overflow:hidden;z-index:10}
+.sb-logo{padding:22px 18px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:11px}
+.sb-mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--purple),#5b21b6);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#fff;box-shadow:0 5px 16px rgba(139,92,246,.3);flex-shrink:0}
+.sb-title{font-size:17px;font-weight:800;letter-spacing:-.3px}
+.sb-title span{color:var(--accent)}
+.sb-sub{font-size:10px;color:var(--muted)}
+.sb-nav{flex:1;padding:12px 10px;overflow-y:auto}
+.sb-label{font-size:9.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:10px 8px 4px}
+.nav-btn{width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;margin:1px 0;border-radius:10px;border:none;background:transparent;color:var(--sub);font-family:var(--font);font-size:12.5px;font-weight:500;cursor:pointer;text-align:left;transition:.2s}
+.nav-btn:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.nav-btn.active{background:rgba(139,92,246,.14);color:var(--purple);border:1px solid rgba(139,92,246,.2)}
+.nav-btn .nicon{font-size:15px;width:20px;text-align:center;flex-shrink:0}
+.sb-bottom{padding:12px 10px;border-top:1px solid var(--border)}
+.btn-logout{width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;border:1px solid rgba(239,68,68,.2);background:rgba(239,68,68,.06);color:var(--danger);font-family:var(--font);font-size:12.5px;font-weight:600;cursor:pointer;transition:.2s}
+.btn-logout:hover{background:rgba(239,68,68,.12)}
+
+/* ── TOPBAR ── */
+.main-wrap{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{height:56px;min-height:56px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:var(--panel)}
+.topbar-left h3{font-size:15px;font-weight:700}
+.topbar-left p{font-size:10.5px;color:var(--muted)}
+.topbar-right{display:flex;align-items:center;gap:14px}
+.topbar-time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.admin-chip{background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.2);color:var(--purple);font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;padding:26px 28px}
+.section{display:none;animation:fadeUp .35s cubic-bezier(.16,1,.3,1)}
+.section.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.page-title{font-size:21px;font-weight:800;margin-bottom:4px}
+.page-sub{font-size:12.5px;color:var(--muted);margin-bottom:22px}
+
+/* ── GRID & CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.mt{margin-top:14px}
+@media(max-width:900px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr 1fr}}
+
+/* ── STAT CARD ── */
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px 20px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;opacity:.12}
+.stat-card.c-purple::before{background:var(--purple)}
+.stat-card.c-orange::before{background:var(--accent)}
+.stat-card.c-blue::before{background:var(--blue)}
+.stat-card.c-green::before{background:var(--success)}
+.stat-card.c-red::before{background:var(--danger)}
+.stat-icon{font-size:22px;margin-bottom:8px}
+.stat-val{font-size:26px;font-weight:800;line-height:1}
+.stat-label{font-size:10.5px;color:var(--muted);margin-top:4px}
+
+/* ── BADGES ── */
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.bg{background:rgba(34,197,94,.12);color:var(--success);border:1px solid rgba(34,197,94,.2)}
+.br{background:rgba(239,68,68,.12);color:var(--danger);border:1px solid rgba(239,68,68,.2)}
+.bo{background:rgba(249,115,22,.12);color:var(--accent);border:1px solid rgba(249,115,22,.2)}
+.bb{background:rgba(59,130,246,.12);color:var(--blue);border:1px solid rgba(59,130,246,.2)}
+.bp{background:rgba(139,92,246,.12);color:var(--purple);border:1px solid rgba(139,92,246,.2)}
+.bt{background:rgba(20,184,166,.12);color:var(--teal);border:1px solid rgba(20,184,166,.2)}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:10px;border:none;font-family:var(--font);font-size:12.5px;font-weight:700;cursor:pointer;transition:.2s}
+.btn-p{background:linear-gradient(135deg,var(--purple),#5b21b6);color:#fff;box-shadow:0 4px 14px rgba(139,92,246,.3)}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(139,92,246,.35)}
+.btn-a{background:linear-gradient(135deg,var(--accent),#ea6010);color:#000;box-shadow:0 4px 14px var(--glow)}
+.btn-a:hover{transform:translateY(-1px)}
+.btn-g{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--border)}
+.btn-g:hover{background:rgba(255,255,255,.10)}
+.btn-s{background:rgba(34,197,94,.12);color:var(--success);border:1px solid rgba(34,197,94,.22)}
+.btn-d{background:rgba(239,68,68,.12);color:var(--danger);border:1px solid rgba(239,68,68,.22)}
+.btn-b{background:rgba(59,130,246,.12);color:var(--blue);border:1px solid rgba(59,130,246,.22)}
+.btn-b:hover{background:rgba(59,130,246,.2)}
+.btn-sm{padding:5px 11px;font-size:11.5px;border-radius:8px}
+
+/* ── TABLE ── */
+.tbl{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:12.5px}
+.tbl th{text-align:left;padding:8px 13px;color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px}
+.tbl td{padding:12px 13px;background:var(--card2);vertical-align:middle}
+.tbl tr td:first-child{border-radius:10px 0 0 10px}
+.tbl tr td:last-child{border-radius:0 10px 10px 0}
+.tbl tr:hover td{background:rgba(255,255,255,.04)}
+.tbl .actions{display:flex;gap:6px}
+
+/* ── INPUTS ── */
+.inp{width:100%;padding:10px 13px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;outline:none;transition:.2s}
+.inp:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(139,92,246,.1)}
+.inp-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);display:block;margin-bottom:5px}
+.fgrp{margin-bottom:12px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.frow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+select.inp option{background:var(--bg)}
+
+/* ── SEARCH BAR ── */
+.search-bar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.search-inp{flex:1;min-width:200px;padding:10px 14px;border-radius:11px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-family:var(--font);font-size:13px;outline:none;transition:.2s}
+.search-inp:focus{border-color:var(--purple)}
+.filter-btn{padding:9px 14px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;transition:.2s}
+.filter-btn.active{border-color:var(--purple);color:var(--purple);background:rgba(139,92,246,.1)}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:1000;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.open{display:flex;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:var(--panel);border:1px solid rgba(139,92,246,.2);border-radius:22px;padding:28px;width:100%;max-width:520px;box-shadow:0 40px 80px rgba(0,0,0,.7);animation:slideUp .3s cubic-bezier(.16,1,.3,1);max-height:90vh;overflow-y:auto}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.modal-title{font-size:17px;font-weight:800}
+.modal-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:4px 8px;border-radius:8px;transition:.2s;line-height:1}
+.modal-close:hover{background:rgba(255,255,255,.08);color:var(--text)}
+
+/* ── CONFIRM ── */
+.confirm-box{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.2);border-radius:14px;padding:18px;text-align:center}
+.confirm-box p{font-size:13px;color:var(--sub);margin:8px 0 18px}
+
+/* ── ACTIVITY ── */
+.act-row{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.act-row:last-child{border-bottom:none}
+.act-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.act-text{font-size:12.5px;font-weight:500;flex:1}
+.act-time{font-size:11px;color:var(--muted);flex-shrink:0}
+
+/* ── AVATAR ── */
+.av{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#000;flex-shrink:0}
+.av-s{background:linear-gradient(135deg,#f97316,#c2410c)}
+.av-st{background:linear-gradient(135deg,#6366f1,#4338ca)}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;right:24px;z-index:9999;background:#1a2235;border:1px solid var(--border);border-radius:13px;padding:12px 16px;font-size:12.5px;box-shadow:0 12px 30px rgba(0,0,0,.5);transform:translateY(70px);opacity:0;transition:.3s cubic-bezier(.16,1,.3,1);max-width:280px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.ok{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.08)}
+.toast.err{border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.08)}
+
+/* ── PROGRESS ── */
+.prog-track{height:6px;background:rgba(255,255,255,.06);border-radius:10px;overflow:hidden;margin-top:6px}
+.prog-fill{height:100%;border-radius:10px;transition:width .6s cubic-bezier(.16,1,.3,1)}
+
+/* ── ADMIN EXTRAS ── */
+:root.dark,body.dark-mode{--bg:#07090f;--panel:#0d1117;--card:#131923;--card2:#171f2e;--border:rgba(255,255,255,.07);--text:#f1f5f9;--muted:#64748b;--sub:#94a3b8}
+body.dark-mode .topbar,body.dark-mode .sidebar{background:var(--panel)}
+.inp:focus,.search-inp:focus{transform:scale(1.02);transition:transform .2s ease,border-color .2s}
+.ann-admin-row{background:var(--card2);border:1px solid var(--border);border-radius:13px;padding:14px;margin-bottom:8px;transition:.2s}
+.fee-admin-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+@media(max-width:860px){.sidebar{display:none}.right-panel{display:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ════ SIDEBAR ════ -->
+<div class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-mark"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+    <div>
+      <div class="sb-title">MCET <span>Admin</span></div>
+      <div class="sb-sub" id="sbSub">Control Panel</div>
+    </div>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-label">Overview</div>
+    <button class="nav-btn active" onclick="go('a-dash',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>Dashboard</button>
+
+    <div class="sb-label">User Management</div>
+    <button class="nav-btn" onclick="go('a-users',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>All Users</button>
+    <button class="nav-btn" onclick="go('a-students',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"/></svg></span>Students</button>
+    <button class="nav-btn" onclick="go('a-staff',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>Staff / Faculty</button>
+
+    <div class="sb-label">Actions</div>
+    <button class="nav-btn" onclick="go('a-add',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Add New User</button>
+    <div class="sb-label">Content</div>
+    <button class="nav-btn" onclick="go('a-announcements',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>Announcements</button>
+    <button class="nav-btn" onclick="go('a-complaints',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>Complaints</button>
+    <button class="nav-btn" onclick="go('a-documents',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>Verify Documents</button>
+    <button class="nav-btn" onclick="go('a-photos',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>Photo Verification</button>
+    <button class="nav-btn" onclick="go('a-fees',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>Fee Management</button>
+    <div class="sb-label">Academic</div>
+    <button class="nav-btn" onclick="go('a-marks',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span>Marks Management</button>
+    <button class="nav-btn" onclick="go('a-attendance',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Attendance Override</button>
+    <div class="sb-label">System</div>
+    <button class="nav-btn" onclick="go('a-activity',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>Activity Log</button>
+  </div>
+  <div class="sb-bottom">
+    <button class="btn-logout" onclick="logout()"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Sign Out</button>
+  </div>
+</div>
+
+<!-- ════ MAIN ════ -->
+<div class="main-wrap">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h3 id="topTitle">Admin Dashboard</h3>
+      <p id="topDate"></p>
+    </div>
+    <div class="topbar-right">
+      <button onclick="toggleTheme()" style="background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);padding:6px 11px;border-radius:20px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:5px" id="themeToggle"><svg id="themeIconSun" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><svg id="themeIconMoon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span id="themeLabel" style="font-size:11px">Dark</span></button>
+      <span class="topbar-time" id="topClock"></span>
+      <span id="__liveIndicator" style="font-size:10px;padding:4px 9px;border-radius:20px;background:rgba(139,92,246,.1);color:var(--purple);border:1px solid rgba(139,92,246,.2);font-weight:700">Connecting…</span><span class="admin-chip"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Admin</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div id="a-dash" class="section active">
+      <h1 class="page-title">Admin Overview</h1>
+      <p class="page-sub" id="dashGreet">Welcome to the MCET Admin Control Panel</p>
+
+      <div class="grid-4 mt" id="dashStats"></div>
+
+      <div class="grid-2 mt">
+        <div class="card">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:14px">Recent Students</div>
+          <div id="dashRecentStudents"></div>
+        </div>
+        <div class="card">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:14px">Staff Directory</div>
+          <div id="dashStaffList"></div>
+        </div>
+      </div>
+
+      <div class="card mt">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:14px">Department Overview</div>
+        <div id="dashDeptStats" style="display:flex;gap:14px;flex-wrap:wrap"></div>
+      </div>
+    </div>
+
+    <!-- ══ ALL USERS ══ -->
+    <div id="a-users" class="section">
+      <h1 class="page-title">All Users</h1>
+      <p class="page-sub">Manage every registered user in the system</p>
+      <div class="search-bar">
+        <input type="text" class="search-inp" id="usersSearch" placeholder="🔍  Search by name, ID, email…" oninput="renderUsersTable()"/>
+        <button class="filter-btn active" id="uf-all" onclick="setUserFilter('all',this)">All</button>
+        <button class="filter-btn" id="uf-student" onclick="setUserFilter('student',this)">Students</button>
+        <button class="filter-btn" id="uf-staff" onclick="setUserFilter('staff',this)">Staff</button>
+        <button class="btn btn-a btn-sm" onclick="go('a-add',document.querySelector('.nav-btn:nth-child(8)'))">➕ Add User</button>
+      </div>
+      <div class="card">
+        <table class="tbl" id="usersTable">
+          <thead><tr>
+            <th>Name</th><th>ID</th><th>Role</th><th>Dept</th><th>Contact</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+        <div id="usersEmpty" style="display:none;text-align:center;padding:28px;color:var(--muted);font-size:13px">No users match your search.</div>
+      </div>
+    </div>
+
+    <!-- ══ STUDENTS ══ -->
+    <div id="a-students" class="section">
+      <h1 class="page-title">Students</h1>
+      <p class="page-sub">All enrolled students with academic overview</p>
+      <div class="search-bar">
+        <input type="text" class="search-inp" id="studSearch" placeholder="🔍  Search students…" oninput="renderStudentsTable()"/>
+        <button class="btn btn-a btn-sm" onclick="openAddModal('student')">➕ Add Student</button>
+      </div>
+      <div class="card">
+        <table class="tbl">
+          <thead><tr>
+            <th>Student</th><th>Roll No.</th><th>Year / Section</th><th>Attendance</th><th>Wallet</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="studBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ STAFF ══ -->
+    <div id="a-staff" class="section">
+      <h1 class="page-title">Staff & Faculty</h1>
+      <p class="page-sub">Faculty members and their details</p>
+      <div class="search-bar">
+        <input type="text" class="search-inp" id="staffSearch" placeholder="🔍  Search staff…" oninput="renderStaffTable()"/>
+        <button class="btn btn-a btn-sm" onclick="openAddModal('staff')">➕ Add Staff</button>
+      </div>
+      <div class="card">
+        <table class="tbl">
+          <thead><tr>
+            <th>Name</th><th>Staff ID</th><th>Designation</th><th>Subject</th><th>Dept</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="staffBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ ADD USER ══ -->
+    <div id="a-add" class="section">
+      <h1 class="page-title">Add New User</h1>
+      <p class="page-sub">Register a new student or staff member</p>
+
+      <div class="card mt" style="max-width:620px">
+        <div style="display:flex;gap:8px;margin-bottom:20px">
+          <button class="filter-btn active" id="add-role-student" onclick="switchAddRole('student')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"/></svg> Student</button>
+          <button class="filter-btn" id="add-role-staff" onclick="switchAddRole('staff')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Staff / Faculty</button>
+        </div>
+
+        <!-- Student Fields -->
+        <div id="add-student-fields">
+          <div class="frow">
+            <div class="fgrp"><label class="inp-label">Full Name *</label><input class="inp" id="ns-name" placeholder="e.g. Arjun Krishnan"/></div>
+            <div class="fgrp"><label class="inp-label">Phone / ID *</label><input class="inp" id="ns-id" placeholder="e.g. 9876543210"/></div>
+          </div>
+          <div class="frow3">
+            <div class="fgrp"><label class="inp-label">Roll Number</label><input class="inp" id="ns-roll" placeholder="e.g. 2217CS090"/></div>
+            <div class="fgrp"><label class="inp-label">Year</label>
+              <select class="inp" id="ns-year"><option value="1">1st Year</option><option value="2" selected>2nd Year</option><option value="3">3rd Year</option><option value="4">4th Year</option></select></div>
+            <div class="fgrp"><label class="inp-label">Section</label>
+              <select class="inp" id="ns-section"><option>A</option><option selected>B</option><option>C</option></select></div>
+          </div>
+          <div class="frow">
+            <div class="fgrp"><label class="inp-label">Department</label>
+              <select class="inp" id="ns-dept"><option>CYS</option><option>CSE</option><option>ECE</option><option>EEE</option><option>MECH</option><option>CIVIL</option></select></div>
+            <div class="fgrp"><label class="inp-label">Batch</label><input class="inp" id="ns-batch" value="2023-27"/></div>
+          </div>
+          <div class="frow">
+            <div class="fgrp"><label class="inp-label">Email</label><input class="inp" id="ns-email" type="email" placeholder="name@mcet.ac.in"/></div>
+            <div class="fgrp"><label class="inp-label">Blood Group</label>
+              <select class="inp" id="ns-blood"><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select></div>
+          </div>
+          <div class="frow">
+            <div class="fgrp"><label class="inp-label">Date of Birth</label><input class="inp" id="ns-dob" type="date"/></div>
+            <div class="fgrp"><label class="inp-label">Initial Wallet Balance (₹)</label><input class="inp" id="ns-wallet" type="number" value="0" min="0"/></div>
+          </div>
+          <div class="fgrp"><label class="inp-label">Address</label><input class="inp" id="ns-address" placeholder="Full address"/></div>
+        </div>
+
+        <!-- Staff Fields -->
+        <div id="add-staff-fields" style="display:none">
+          <div class="frow">
+            <div class="fgrp"><label class="inp-label">Full Name *</label><input class="inp" id="nst-name" placeholder="e.g. Dr. Johnson William"/></div>
+            <div class="fgrp"><label class="inp-label">Staff ID *</label><input class="inp" id="nst-id" placeholder="e.g. STAFF010"/></div>
+          </div>
+          <div class="frow">
+            <div class="fgrp"><label class="inp-label">Department</label>
+              <select class="inp" id="nst-dept"><option>CYS</option><option>CSE</option><option>ECE</option><option>EEE</option><option>MECH</option><option>CIVIL</option></select></div>
+            <div class="fgrp"><label class="inp-label">Designation</label>
+              <select class="inp" id="nst-desig"><option>Professor</option><option>Associate Professor</option><option selected>Assistant Professor</option><option>Lecturer</option><option>Lab Instructor</option></select></div>
+          </div>
+          <div class="frow">
+            <div class="fgrp"><label class="inp-label">Subject / Specialization</label><input class="inp" id="nst-sub" placeholder="e.g. Data Structures"/></div>
+            <div class="fgrp"><label class="inp-label">Cabin / Room</label><input class="inp" id="nst-cabin" placeholder="e.g. B-204"/></div>
+          </div>
+          <div class="frow">
+            <div class="fgrp"><label class="inp-label">Email</label><input class="inp" id="nst-email" type="email" placeholder="name@mcet.ac.in"/></div>
+            <div class="fgrp"><label class="inp-label">Phone</label><input class="inp" id="nst-phone" placeholder="9876500010"/></div>
+          </div>
+          <div class="fgrp"><label class="inp-label">Experience</label><input class="inp" id="nst-exp" placeholder="e.g. 5 years"/></div>
+        </div>
+
+        <!-- Common -->
+        <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:4px">
+          <div class="frow">
+            <div class="fgrp"><label class="inp-label">Password *</label><input class="inp" id="n-pass" type="password" placeholder="Min 6 characters"/></div>
+            <div class="fgrp"><label class="inp-label">Confirm Password *</label><input class="inp" id="n-pass2" type="password" placeholder="Re-enter password"/></div>
+          </div>
+        </div>
+
+        <div id="addMsg" style="padding:10px 13px;border-radius:10px;font-size:13px;margin-bottom:12px;display:none;font-weight:500"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-a" onclick="addUser()"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add User</button>
+          <button class="btn btn-g" onclick="clearAddForm()">✕ Clear</button>
+          <button class="btn btn-b" onclick="downloadBlankForm()"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download Blank Form (PDF)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ACTIVITY ══ -->
+    <div id="a-activity" class="section">
+      <h1 class="page-title">Activity Log</h1>
+      <p class="page-sub">All admin actions performed in this session</p>
+      <div class="card mt">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)">Recent Actions</div>
+          <button class="btn btn-d btn-sm" onclick="clearLog()">Clear Log</button>
+        </div>
+        <div id="activityLog"><p style="color:var(--muted);font-size:13px">No activity yet in this session.</p></div>
+      </div>
+    </div>
+
+  
+    <!-- ══ ANNOUNCEMENTS ══ -->
+    <div id="a-announcements" class="section">
+      <h1 class="page-title">Manage Announcements</h1>
+      <p class="page-sub">Create, edit, and broadcast college-wide notices</p>
+      <div class="card mt" style="max-width:680px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:14px">➕ New Announcement</div>
+        <div class="fgrp"><label class="inp-label">Title</label><input class="inp" id="admin-ann-title" placeholder="Announcement title…"/></div>
+        <div class="frow">
+          <div class="fgrp"><label class="inp-label">Category</label>
+            <select class="inp" id="admin-ann-cat"><option>Academic</option><option>Exam</option><option>Event</option><option>Admin</option><option>Fees</option><option>Hostel</option></select></div>
+          <div class="fgrp"><label class="inp-label">Priority</label>
+            <select class="inp" id="admin-ann-prio"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+        </div>
+        <div class="fgrp"><label class="inp-label">Content</label><textarea class="inp" id="admin-ann-content" rows="4" style="resize:vertical" placeholder="Full announcement text…"></textarea></div>
+        <button class="btn btn-a" onclick="adminPostAnn()">📢 Broadcast Announcement</button>
+      </div>
+      <div class="card mt">
+        <div class="card-label" style="margin-bottom:12px">All Announcements</div>
+        <div id="adminAnnList"></div>
+      </div>
+    </div>
+
+    <!-- ══ COMPLAINTS ══ -->
+    <div id="a-complaints" class="section">
+      <h1 class="page-title">Complaints Management</h1>
+      <p class="page-sub">Review, respond, and manage all student complaints</p>
+      <div class="grid-4 mt" id="complaintStats"></div>
+      <div class="card mt">
+        <div class="card-label" style="margin-bottom:12px">All Complaints</div>
+        <div id="adminComplaintList"></div>
+      </div>
+    </div>
+
+    <!-- ══ DOCUMENTS ══ -->
+    <div id="a-documents" class="section">
+      <h1 class="page-title">Document Verification</h1>
+      <p class="page-sub">Review and verify submitted student documents</p>
+      <div class="card mt">
+        <div class="card-label" style="margin-bottom:12px">Pending Verification</div>
+        <div id="adminDocList"></div>
+      </div>
+    </div>
+
+    <!-- ══ FEES ══ -->
+    <div id="a-fees" class="section">
+      <h1 class="page-title">Fee Management</h1>
+      <p class="page-sub">Monitor student fee payments and dues</p>
+      <div class="grid-4 mt" id="adminFeeStats"></div>
+      <div class="card mt">
+        <div class="card-label" style="margin-bottom:12px">Student Fee Overview</div>
+        <table class="tbl">
+          <thead><tr><th>Student</th><th>Roll No.</th><th>Pending Dues</th><th>Last Payment</th><th>Status</th></tr></thead>
+          <tbody id="adminFeeTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ MARKS MANAGEMENT ══ -->
+    <div id="a-marks" class="section">
+      <h1 class="page-title">Marks Management</h1>
+      <p class="page-sub">View, edit and override student assessment marks</p>
+      <div class="card mt">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px">
+          <div style="flex:1;min-width:160px">
+            <label class="inp-label">Student</label>
+            <select class="inp" id="adm-marks-student" onchange="renderAdminMarkTable()">
+              <option value="">— All Students —</option>
+            </select>
+          </div>
+          <div style="flex:1;min-width:160px">
+            <label class="inp-label">Subject</label>
+            <select class="inp" id="adm-marks-sub" onchange="renderAdminMarkTable()">
+              <option value="">— All Subjects —</option>
+              <option value="23ITT201">Data Structures (23ITT201)</option>
+              <option value="23EEI201">Digital System Design (23EEI201)</option>
+              <option value="23MAI203">Calculus &amp; Transforms (23MAI203)</option>
+              <option value="23ESL201">Professional Skills (23ESL201)</option>
+              <option value="23ENI201">Communication Skills II (23ENI201)</option>
+              <option value="23ITL201">DS Lab (23ITL201)</option>
+              <option value="23EEL201">DSD Lab (23EEL201)</option>
+            </select>
+          </div>
+        </div>
+        <div id="adminMarksTableWrap"></div>
+      </div>
+      <!-- Inline edit form -->
+      <div class="card mt" id="adminMarkEditCard" style="display:none;max-width:520px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:14px">✏️ Edit Marks — <span id="adminMarkEditLabel" style="color:var(--purple)"></span></div>
+        <div class="grid-3" style="gap:10px;margin-bottom:14px" id="adminMarkEditFields"></div>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-p" onclick="saveAdminMarks()">💾 Save Changes</button>
+          <button class="btn btn-g" onclick="document.getElementById('adminMarkEditCard').style.display='none'">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ATTENDANCE OVERRIDE ══ -->
+    <div id="a-attendance" class="section">
+      <h1 class="page-title">Attendance Override</h1>
+      <p class="page-sub">Admin-level attendance corrections and condonation approvals</p>
+      <div class="grid-4 mt" id="adminAttStats"></div>
+      <div class="card mt">
+        <div style="display:flex;gap:10px;align-items:flex-end;margin-bottom:14px;flex-wrap:wrap">
+          <div style="flex:1;min-width:160px">
+            <label class="inp-label">Filter Student</label>
+            <select class="inp" id="adm-att-student" onchange="renderAdminAttTable()">
+              <option value="">— All Students —</option>
+            </select>
+          </div>
+          <div style="flex:0 0 auto">
+            <label class="inp-label">Status Filter</label>
+            <select class="inp" id="adm-att-filter" onchange="renderAdminAttTable()">
+              <option value="all">All</option>
+              <option value="below">Below 75%</option>
+              <option value="condoned">Condonation Eligible</option>
+            </select>
+          </div>
+        </div>
+        <div id="adminAttTable"></div>
+      </div>
+      <!-- Condonation form -->
+      <div class="card mt" id="adminCondCard" style="display:none;max-width:500px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:14px">📝 Grant Condonation — <span id="adminCondLabel" style="color:var(--accent)"></span></div>
+        <div class="fgrp"><label class="inp-label">Condonation Reason</label>
+          <select class="inp" id="adminCondReason">
+            <option>Medical emergency (with certificate)</option>
+            <option>Death in family</option>
+            <option>Representing college/university</option>
+            <option>Natural calamity</option>
+            <option>HOD/Principal discretion</option>
+          </select>
+        </div>
+        <div class="fgrp"><label class="inp-label">Periods to Condone (max 10)</label>
+          <input type="number" class="inp" id="adminCondPeriods" min="1" max="10" value="5"/>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-a" onclick="grantCondonation()">✅ Grant Condonation</button>
+          <button class="btn btn-g" onclick="document.getElementById('adminCondCard').style.display='none'">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PHOTO VERIFICATION ══ -->
+    <div id="a-photos" class="section">
+      <h1 class="page-title">Photo Verification</h1>
+      <p class="page-sub">Approve or reject student profile photo submissions</p>
+      <div class="grid-3 mt" id="adminPhotoStats">
+        <div class="stat-card c-orange"><div class="stat-icon">📷</div><div class="stat-val" style="color:var(--accent)" id="photoStatPending">0</div><div class="stat-label">Pending Approval</div></div>
+        <div class="stat-card c-green"><div class="stat-icon">✅</div><div class="stat-val" style="color:var(--success)" id="photoStatApproved">0</div><div class="stat-label">Approved</div></div>
+        <div class="stat-card c-red"><div class="stat-icon">❌</div><div class="stat-val" style="color:var(--danger)" id="photoStatRejected">0</div><div class="stat-label">Rejected / No Photo</div></div>
+      </div>
+      <div class="card mt">
+        <div class="card-label" style="margin-bottom:14px">Student Photo Submissions</div>
+        <div id="adminPhotoList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px"></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main-wrap -->
+
+<!-- ════ NEW SECTIONS injected above closing tags ════ -->
+
+<!-- ════ EDIT MODAL ════ -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">✏️ Edit User</div>
+      <button class="modal-close" onclick="closeModal('editModal')">✕</button>
+    </div>
+    <div id="editForm"></div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <button class="btn btn-a" onclick="saveEdit()">Save Changes</button>
+      <button class="btn btn-g" onclick="closeModal('editModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ DELETE MODAL ════ -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-head">
+      <div class="modal-title" style="color:var(--danger)">🗑️ Delete User</div>
+      <button class="modal-close" onclick="closeModal('deleteModal')">✕</button>
+    </div>
+    <div class="confirm-box">
+      <div style="font-size:36px;margin-bottom:8px">⚠️</div>
+      <div style="font-size:15px;font-weight:700" id="deleteUserName">User</div>
+      <p>This action cannot be undone. The user will be permanently removed from the system.</p>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="btn btn-d" onclick="confirmDelete()">Delete Permanently</button>
+        <button class="btn btn-g" onclick="closeModal('deleteModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ─────────────────────────────────────────────────
+let CUR = {};
+let userFilter = 'all';
+let addRole = 'student';
+let editingId = null;
+let deletingId = null;
+let activityLog = [];
+
+// ─── Init ──────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const role = localStorage.getItem('userRole');
+  const name = localStorage.getItem('userName');
+  const id   = localStorage.getItem('userId');
+  if (!role || !name || !id || (role !== 'admin' && id !== 'HOD001')) {
+    window.location.href = 'login.html'; return;
+  }
+  CUR = { role, name, id };
+  document.getElementById('sbSub').textContent = id + ' · Admin';
+  document.getElementById('topDate').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('dashGreet').textContent = 'Welcome back, ' + name + ' — Manage users and monitor the system.';
+
+  updateClock(); setInterval(updateClock, 1000);
+  buildDash();
+});
+
+function updateClock(){ 
+  const now = new Date();
+  const opts = { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+  document.getElementById('topClock').textContent = now.toLocaleString('en-IN', opts);
+}
+
+// ─── Navigation ────────────────────────────────────────────
+const secTitles = {
+  'a-dash':'Admin Dashboard','a-users':'All Users','a-students':'Students',
+  'a-staff':'Staff & Faculty','a-add':'Add New User','a-activity':'Activity Log',
+  'a-announcements':'Announcements','a-complaints':'Complaints','a-documents':'Document Verification',
+  'a-fees':'Fee Management','a-marks':'Marks Management','a-attendance':'Attendance Override',
+  'a-photos':'Photo Verification',
+};
+function go(id, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  document.getElementById('topTitle').textContent = secTitles[id]||id;
+  if (id==='a-users')       renderUsersTable();
+  if (id==='a-students')    renderStudentsTable();
+  if (id==='a-staff')       renderStaffTable();
+  if (id==='a-activity')    renderActivityLog();
+  if (id==='a-announcements') buildAdminAnn();
+  if (id==='a-complaints')  buildAdminComplaints();
+  if (id==='a-documents')   buildAdminDocs();
+  if (id==='a-fees')        buildAdminFees();
+  if (id==='a-marks')       buildAdminMarks();
+  if (id==='a-attendance')  buildAdminAttendance();
+  if (id==='a-photos')      buildAdminPhotos();
+}
+
+// ─── Data Helpers ──────────────────────────────────────────
+function getAllUsers() {
+  const base = typeof MCET_DATA !== 'undefined' ? [...MCET_DATA.users] : [];
+  const extra = JSON.parse(localStorage.getItem('mcet_extra_users')||'[]');
+  const map = {};
+  base.forEach(u => map[u.id] = {...u, _source:'base'});
+  extra.forEach(u => map[u.id] = {...u, _source:'extra'});
+  return Object.values(map);
+}
+function findUser(id) {
+  return getAllUsers().find(u=>u.id===id);
+}
+function getExtraUsers() {
+  return JSON.parse(localStorage.getItem('mcet_extra_users')||'[]');
+}
+function saveExtraUsers(arr) {
+  localStorage.setItem('mcet_extra_users', JSON.stringify(arr));
+}
+function isBaseUser(id) {
+  return typeof MCET_DATA !== 'undefined' && MCET_DATA.users.some(u=>u.id===id);
+}
+
+// ─── DASHBOARD ─────────────────────────────────────────────
+function buildDash() {
+  const all = getAllUsers();
+  const students = all.filter(u=>u.role==='student');
+  const staff    = all.filter(u=>u.role==='staff');
+  const extra    = getExtraUsers();
+
+  document.getElementById('dashStats').innerHTML = `
+    <div class="stat-card c-purple"><div class="stat-icon">👥</div><div class="stat-val" style="color:var(--purple)">${all.length}</div><div class="stat-label">Total Users</div></div>
+    <div class="stat-card c-orange"><div class="stat-icon">🎓</div><div class="stat-val" style="color:var(--accent)">${students.length}</div><div class="stat-label">Students</div></div>
+    <div class="stat-card c-blue"><div class="stat-icon">👩‍🏫</div><div class="stat-val" style="color:var(--blue)">${staff.length}</div><div class="stat-label">Staff Members</div></div>
+    <div class="stat-card c-green"><div class="stat-icon">➕</div><div class="stat-val" style="color:var(--success)">${extra.length}</div><div class="stat-label">Custom Added</div></div>`;
+
+  // Recent students
+  document.getElementById('dashRecentStudents').innerHTML = students.slice(0,5).map(u=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div class="av av-s">${u.name[0]}</div>
+      <div style="flex:1">
+        <div style="font-size:12.5px;font-weight:700">${u.name}</div>
+        <div style="font-size:10.5px;color:var(--muted)">${u.id} · ${u.dept||'CYS'} · Year ${u.year||2}</div>
+      </div>
+      <span class="badge bo" style="font-size:9px">Yr ${u.year||2}</span>
+    </div>`).join('');
+
+  // Staff
+  document.getElementById('dashStaffList').innerHTML = staff.map(u=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div class="av av-st">${u.name[0]}</div>
+      <div style="flex:1">
+        <div style="font-size:12.5px;font-weight:700">${u.name}</div>
+        <div style="font-size:10.5px;color:var(--muted)">${u.id} · ${u.designation||'Faculty'}</div>
+      </div>
+      <span class="badge bp" style="font-size:9px">Staff</span>
+    </div>`).join('');
+
+  // Dept stats
+  const depts = {};
+  students.forEach(u=>{ const d=u.dept||'CYS'; depts[d]=(depts[d]||0)+1; });
+  const colors = {'CYS':'#f97316','CSE':'#6366f1','ECE':'#22c55e','EEE':'#f59e0b','MECH':'#3b82f6','CIVIL':'#ec4899'};
+  document.getElementById('dashDeptStats').innerHTML = Object.entries(depts).map(([d,c])=>`
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:13px;padding:14px 18px;min-width:120px">
+      <div style="font-size:22px;font-weight:800;color:${colors[d]||'var(--accent)'}">${c}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px">${d} Students</div>
+      <div class="prog-track" style="margin-top:8px"><div class="prog-fill" style="width:${Math.min(c/students.length*100,100)}%;background:${colors[d]||'var(--accent)'}"></div></div>
+    </div>`).join('');
+}
+
+// ─── ALL USERS TABLE ──────────────────────────────────────
+function setUserFilter(f, btn) {
+  userFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderUsersTable();
+}
+function renderUsersTable() {
+  const q = (document.getElementById('usersSearch')?.value||'').toLowerCase();
+  let users = getAllUsers();
+  if (userFilter !== 'all') users = users.filter(u=>u.role===userFilter);
+  if (q) users = users.filter(u=>
+    u.name.toLowerCase().includes(q) || u.id.toLowerCase().includes(q) ||
+    (u.email||'').toLowerCase().includes(q) || (u.dept||'').toLowerCase().includes(q)
+  );
+  const body = document.getElementById('usersBody');
+  const empty = document.getElementById('usersEmpty');
+  if (!users.length) { body.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display = 'none';
+  body.innerHTML = users.map(u => {
+    const isBase = isBaseUser(u.id);
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:9px">
+        <div class="av ${u.role==='student'?'av-s':'av-st'}" style="width:30px;height:30px;font-size:12px">${u.name[0]}</div>
+        <div><div style="font-size:12.5px;font-weight:700">${u.name}</div><div style="font-size:10px;color:var(--muted)">${u.email||'—'}</div></div>
+      </div></td>
+      <td style="color:var(--muted);font-size:12px">${u.id}</td>
+      <td><span class="badge ${u.role==='student'?'bo':'bp'}">${u.role}</span></td>
+      <td style="font-size:12px">${u.dept||'—'}</td>
+      <td style="font-size:11.5px;color:var(--sub)">${u.phone||u.id}</td>
+      <td><div class="actions">
+        <button class="btn btn-g btn-sm" onclick="openEdit('${u.id}')">✏️ Edit</button>
+        ${!isBase?`<button class="btn btn-d btn-sm" onclick="openDelete('${u.id}','${u.name.replace(/'/g,"\\'")}')">🗑️</button>`:`<span style="font-size:10px;color:var(--muted);padding:4px 8px">Built-in</span>`}
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── STUDENTS TABLE ───────────────────────────────────────
+function renderStudentsTable() {
+  const q = (document.getElementById('studSearch')?.value||'').toLowerCase();
+  const deletedUsers = JSON.parse(localStorage.getItem('mcet_deleted_users')||'[]');
+  const lockedUsers = JSON.parse(localStorage.getItem('mcet_locked_users')||'[]');
+  let users = getAllUsers().filter(u=>u.role==='student' && !deletedUsers.includes(u.id));
+  if (q) users = users.filter(u=>u.name.toLowerCase().includes(q)||u.id.toLowerCase().includes(q)||(u.rollNo||'').toLowerCase().includes(q));
+  document.getElementById('studBody').innerHTML = users.map(u => {
+    const att = typeof MCET_DATA !== 'undefined' ? MCET_DATA.attendance[u.id] : null;
+    const pct = att ? Math.round(att.subjects.reduce((a,s)=>a+s.present,0)/att.subjects.reduce((a,s)=>a+s.total,0)*100) : null;
+    const wallet = parseInt(localStorage.getItem('mcet_wallet_'+u.id)) || (u.wallet||0);
+    const isBase = isBaseUser(u.id);
+    const isLocked = lockedUsers.includes(u.id);
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:9px">
+        <div class="av av-s" style="width:30px;height:30px;font-size:12px">${u.name[0]}</div>
+        <div style="font-size:12.5px;font-weight:700;${isLocked?'color:var(--danger);text-decoration:line-through':''}">${u.name} ${isLocked?'(Locked)':''}</div>
+      </div></td>
+      <td style="font-size:11.5px;color:var(--muted)">${u.rollNo||u.id}</td>
+      <td style="font-size:12px">Yr ${u.year||2} · Sec ${u.section||'B'}</td>
+      <td>${pct!==null?`<span style="color:${pct>=75?'var(--success)':'var(--danger)'};font-weight:700;font-size:13px">${pct}%</span>`:'<span style="color:var(--muted)">N/A</span>'}</td>
+      <td style="color:var(--accent);font-weight:700;font-size:13px">₹${wallet}</td>
+      <td><div class="actions">
+        <button class="btn btn-g btn-sm" onclick="openEdit('${u.id}')">✏️</button>
+        ${!isBase?`<button class="btn btn-d btn-sm" onclick="openDelete('${u.id}','${u.name.replace(/'/g,"\\'")}')">🗑️</button>`:`<button class="btn btn-d btn-sm" style="background:var(--danger);color:#fff" onclick="toggleLock('${u.id}')">${isLocked?'🔓':'🔒'}</button>`}
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── STAFF TABLE ─────────────────────────────────────────
+function renderStaffTable() {
+  const q = (document.getElementById('staffSearch')?.value||'').toLowerCase();
+  let users = getAllUsers().filter(u=>u.role==='staff');
+  if (q) users = users.filter(u=>u.name.toLowerCase().includes(q)||u.id.toLowerCase().includes(q)||(u.subject||'').toLowerCase().includes(q));
+  document.getElementById('staffBody').innerHTML = users.map(u => {
+    const isBase = isBaseUser(u.id);
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:9px">
+        <div class="av av-st" style="width:30px;height:30px;font-size:12px">${u.name[0]}</div>
+        <div>
+          <div style="font-size:12.5px;font-weight:700">${u.name}</div>
+          <div style="font-size:10px;color:var(--muted)">${u.email||'—'}</div>
+        </div>
+      </div></td>
+      <td style="font-size:11.5px;color:var(--muted)">${u.id}</td>
+      <td style="font-size:12px">${u.designation||'Faculty'}</td>
+      <td style="font-size:12px">${u.subject||'—'}</td>
+      <td style="font-size:12px">${u.dept||'—'}</td>
+      <td><div class="actions">
+        <button class="btn btn-g btn-sm" onclick="openEdit('${u.id}')">✏️ Edit</button>
+        ${!isBase?`<button class="btn btn-d btn-sm" onclick="openDelete('${u.id}','${u.name.replace(/'/g,"\\'")}')">🗑️</button>`:`<span style="font-size:10px;color:var(--muted);padding:4px">Built-in</span>`}
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── ADD USER ─────────────────────────────────────────────
+function switchAddRole(r) {
+  addRole = r;
+  document.getElementById('add-role-student').classList.toggle('active', r==='student');
+  document.getElementById('add-role-staff').classList.toggle('active', r==='staff');
+  document.getElementById('add-student-fields').style.display = r==='student' ? 'block' : 'none';
+  document.getElementById('add-staff-fields').style.display   = r==='staff'   ? 'block' : 'none';
+}
+
+function openAddModal(role) {
+  const addBtn = [...document.querySelectorAll('.nav-btn')].find(b=>b.textContent.includes('Add New User'));
+  go('a-add', addBtn||null);
+  switchAddRole(role);
+}
+
+function showAddMsg(text, isErr) {
+  const el = document.getElementById('addMsg');
+  el.textContent = text;
+  el.style.display = 'block';
+  el.style.background = isErr ? 'rgba(239,68,68,.1)' : 'rgba(34,197,94,.1)';
+  el.style.color = isErr ? 'var(--danger)' : 'var(--success)';
+  el.style.border = isErr ? '1px solid rgba(239,68,68,.2)' : '1px solid rgba(34,197,94,.2)';
+}
+
+function addUser() {
+  const pass  = document.getElementById('n-pass').value.trim();
+  const pass2 = document.getElementById('n-pass2').value.trim();
+  if (pass.length < 6) { showAddMsg('Password must be at least 6 characters.', true); return; }
+  if (pass !== pass2)  { showAddMsg('Passwords do not match.', true); return; }
+
+  const all = getAllUsers();
+  let newUser;
+
+  if (addRole === 'student') {
+    const name    = document.getElementById('ns-name').value.trim();
+    const id      = document.getElementById('ns-id').value.trim();
+    const rollNo  = document.getElementById('ns-roll').value.trim();
+    const year    = parseInt(document.getElementById('ns-year').value);
+    const section = document.getElementById('ns-section').value;
+    const dept    = document.getElementById('ns-dept').value;
+    const batch   = document.getElementById('ns-batch').value.trim();
+    const email   = document.getElementById('ns-email').value.trim();
+    const blood   = document.getElementById('ns-blood').value;
+    const dob     = document.getElementById('ns-dob').value;
+    const wallet  = parseInt(document.getElementById('ns-wallet').value)||0;
+    const address = document.getElementById('ns-address').value.trim();
+    if (!name || !id) { showAddMsg('Name and Phone/ID are required.', true); return; }
+    if (all.find(u=>u.id===id)) { showAddMsg('That ID already exists in the system.', true); return; }
+    newUser = {id,name,role:'student',password:pass,year,dept,section,batch,rollNo,email,blood,dob,wallet,address,phone:id};
+  } else {
+    const name    = document.getElementById('nst-name').value.trim();
+    const id      = document.getElementById('nst-id').value.trim();
+    const dept    = document.getElementById('nst-dept').value;
+    const desig   = document.getElementById('nst-desig').value;
+    const subject = document.getElementById('nst-sub').value.trim();
+    const cabin   = document.getElementById('nst-cabin').value.trim();
+    const email   = document.getElementById('nst-email').value.trim();
+    const phone   = document.getElementById('nst-phone').value.trim();
+    const exp     = document.getElementById('nst-exp').value.trim();
+    if (!name || !id) { showAddMsg('Name and Staff ID are required.', true); return; }
+    if (all.find(u=>u.id===id)) { showAddMsg('That ID already exists in the system.', true); return; }
+    newUser = {id,name,role:'staff',password:pass,dept,designation:desig,subject,cabin,email,phone,experience:exp};
+  }
+
+  const extras = getExtraUsers();
+  extras.push(newUser);
+  saveExtraUsers(extras);
+
+  logAction(`Added new ${newUser.role}: ${newUser.name} (${newUser.id})`, 'add');
+  showAddMsg(`✓ ${newUser.name} added successfully! They can now sign in.`, false);
+  clearAddForm();
+  buildDash();
+  toast('User added successfully!', 'ok');
+}
+
+function clearAddForm() {
+  ['ns-name','ns-id','ns-roll','ns-email','ns-address','nst-name','nst-id','nst-sub','nst-cabin','nst-email','nst-phone','nst-exp','n-pass','n-pass2','ns-wallet'].forEach(id=>{
+    const el = document.getElementById(id);
+    if (el) el.value = el.type==='number' ? '0' : '';
+  });
+  document.getElementById('addMsg').style.display = 'none';
+}
+
+// ─── EDIT USER ────────────────────────────────────────────
+// ── OPEN EDIT — includes social links + both emails ─────────
+function openEdit(id) {
+  const all = getAllUsers();
+  const base = all.find(x=>x.id===id) || {};
+  const live = JSON.parse(localStorage.getItem('liveUser_'+id)||'{}');
+  const u = Object.assign({}, base, live);
+  if(!u) { toast('User not found.','err'); return; }
+  editingId = id;
+
+  const bloodOpts = ['A+','A-','B+','B-','O+','O-','AB+','AB-'].map(b=>`<option ${u.blood===b?'selected':''}>${b}</option>`).join('');
+  const deptOpts  = ['CYS','CSE','ECE','EEE','MECH','CIVIL'].map(d=>`<option ${(u.dept||u.dept_short)===d?'selected':''}>${d}</option>`).join('');
+  const secOpts   = ['A','B','C'].map(s=>`<option ${u.section===s?'selected':''}>${s}</option>`).join('');
+  const desigOpts = ['Professor','Associate Professor','Assistant Professor','Lecturer','Lab Instructor'].map(d=>`<option ${u.designation===d?'selected':''}>${d}</option>`).join('');
+
+  if(u.role==='student'){
+    document.getElementById('editForm').innerHTML=`
+      <div class="frow"><div class="fgrp"><label class="inp-label">Full Name</label><input class="inp" id="e-name" value="${u.name}"/></div>
+        <div class="fgrp"><label class="inp-label">Roll Number</label><input class="inp" id="e-roll" value="${u.rollNo||u.roll_no||''}"/></div></div>
+      <div class="frow3">
+        <div class="fgrp"><label class="inp-label">Year</label><select class="inp" id="e-year">${[1,2,3,4].map(n=>`<option ${u.year==n?'selected':''}>${n}</option>`).join('')}</select></div>
+        <div class="fgrp"><label class="inp-label">Section</label><select class="inp" id="e-section">${secOpts}</select></div>
+        <div class="fgrp"><label class="inp-label">Dept</label><select class="inp" id="e-dept">${deptOpts}</select></div>
+      </div>
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">College Email</label><input class="inp" id="e-clgemail" type="email" value="${u.college_email||u.collegeEmail||u.email||''}"/></div>
+        <div class="fgrp"><label class="inp-label">Personal Email</label><input class="inp" id="e-persmail" type="email" value="${u.personal_email||u.personalEmail||''}"/></div>
+      </div>
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">Phone</label><input class="inp" id="e-phone" value="${u.phone||''}"/></div>
+        <div class="fgrp"><label class="inp-label">Blood Group</label><select class="inp" id="e-blood">${bloodOpts}</select></div>
+      </div>
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">Wallet (₹)</label><input class="inp" type="number" id="e-wallet" value="${u.wallet||0}"/></div>
+        <div class="fgrp"><label class="inp-label">CGPA</label><input class="inp" id="e-cgpa" value="${u.cgpa||''}"/></div>
+      </div>
+      <div class="fgrp"><label class="inp-label">Address</label><input class="inp" id="e-address" value="${u.address||''}"/></div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:13px 0"/>
+      <div style="font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:9px">🔗 Platform Profiles</div>
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">🔗 LinkedIn</label><input class="inp" id="e-linkedin" type="url" value="${u.linkedin_url||u.linkedinUrl||''}"/></div>
+        <div class="fgrp"><label class="inp-label">⌨ GitHub</label><input class="inp" id="e-github" type="url" value="${u.github_url||u.githubUrl||''}"/></div>
+      </div>
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">⚡ LeetCode</label><input class="inp" id="e-leetcode" type="url" value="${u.leetcode_url||u.leetcodeUrl||''}"/></div>
+        <div class="fgrp"><label class="inp-label">🔴 TryHackMe</label><input class="inp" id="e-tryhackme" type="url" value="${u.tryhackme_url||u.tryhackmeUrl||''}"/></div>
+      </div>
+      <div class="fgrp"><label class="inp-label">New Password (blank = keep)</label><input class="inp" type="password" id="e-pass" placeholder="Leave blank to keep"/></div>`;
+  } else {
+    document.getElementById('editForm').innerHTML=`
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">Full Name</label><input class="inp" id="e-name" value="${u.name}"/></div>
+        <div class="fgrp"><label class="inp-label">Dept</label><select class="inp" id="e-dept">${deptOpts}</select></div>
+      </div>
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">Designation</label><select class="inp" id="e-desig">${desigOpts}</select></div>
+        <div class="fgrp"><label class="inp-label">Subject</label><input class="inp" id="e-sub" value="${u.subjects||u.subject||''}"/></div>
+      </div>
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">College Email</label><input class="inp" id="e-clgemail" type="email" value="${u.college_email||u.email||''}"/></div>
+        <div class="fgrp"><label class="inp-label">Phone</label><input class="inp" id="e-phone" value="${u.phone||''}"/></div>
+      </div>
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">Experience</label><input class="inp" id="e-exp" value="${u.experience||''}"/></div>
+        <div class="fgrp"><label class="inp-label">LinkedIn</label><input class="inp" id="e-linkedin" type="url" value="${u.linkedin_url||''}"/></div>
+      </div>
+      <div class="fgrp"><label class="inp-label">New Password (blank = keep)</label><input class="inp" type="password" id="e-pass" placeholder="Leave blank to keep"/></div>`;
+  }
+  document.getElementById('editModal').classList.add('open');
+}
+function __origOpenEdit(id) {
+  const all = getAllUsers();
+  const u = all.find(x=>x.id===id);
+  if (!u) { toast('User not found.', 'err'); return; }
+  editingId = id;
+
+  const isBase = isBaseUser(id);
+
+  if (u.role === 'student') {
+    document.getElementById('editForm').innerHTML = `
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">Full Name</label><input class="inp" id="e-name" value="${u.name}"/></div>
+        <div class="fgrp"><label class="inp-label">Roll Number</label><input class="inp" id="e-roll" value="${u.rollNo||''}"/></div>
+      </div>
+      <div class="frow3">
+        <div class="fgrp"><label class="inp-label">Year</label>
+          <select class="inp" id="e-year">${[1,2,3,4].map(n=>`<option ${u.year==n?'selected':''}>${n}</option>`).join('')}</select></div>
+        <div class="fgrp"><label class="inp-label">Section</label>
+          <select class="inp" id="e-section">${['A','B','C'].map(s=>`<option ${u.section===s?'selected':''}>${s}</option>`).join('')}</select></div>
+        <div class="fgrp"><label class="inp-label">Dept</label>
+          <select class="inp" id="e-dept">${['CYS','CSE','ECE','EEE','MECH','CIVIL'].map(d=>`<option ${u.dept===d?'selected':''}>${d}</option>`).join('')}</select></div>
+      </div>
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">Email</label><input class="inp" id="e-email" value="${u.email||''}"/></div>
+        <div class="fgrp"><label class="inp-label">Phone</label><input class="inp" id="e-phone" value="${u.phone||u.id}"/></div>
+      </div>
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">Blood Group</label>
+          <select class="inp" id="e-blood">${['A+','A-','B+','B-','O+','O-','AB+','AB-'].map(b=>`<option ${u.blood===b?'selected':''}>${b}</option>`).join('')}</select></div>
+        <div class="fgrp"><label class="inp-label">Wallet Balance (₹)</label><input class="inp" type="number" id="e-wallet" value="${u.wallet||0}"/></div>
+      </div>
+      <div class="fgrp"><label class="inp-label">Address</label><input class="inp" id="e-address" value="${u.address||''}"/></div>
+      ${!isBase?`<div class="fgrp"><label class="inp-label">New Password (blank = keep current)</label><input class="inp" type="password" id="e-pass" placeholder="Leave blank to keep current"/></div>`:''}`;
+  } else {
+    document.getElementById('editForm').innerHTML = `
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">Full Name</label><input class="inp" id="e-name" value="${u.name}"/></div>
+        <div class="fgrp"><label class="inp-label">Department</label>
+          <select class="inp" id="e-dept">${['CYS','CSE','ECE','EEE','MECH','CIVIL'].map(d=>`<option ${u.dept===d?'selected':''}>${d}</option>`).join('')}</select></div>
+      </div>
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">Designation</label>
+          <select class="inp" id="e-desig">${['Professor','Associate Professor','Assistant Professor','Lecturer','Lab Instructor'].map(d=>`<option ${u.designation===d?'selected':''}>${d}</option>`).join('')}</select></div>
+        <div class="fgrp"><label class="inp-label">Subject</label><input class="inp" id="e-sub" value="${u.subject||''}"/></div>
+      </div>
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">Email</label><input class="inp" id="e-email" value="${u.email||''}"/></div>
+        <div class="fgrp"><label class="inp-label">Phone</label><input class="inp" id="e-phone" value="${u.phone||''}"/></div>
+      </div>
+      <div class="frow">
+        <div class="fgrp"><label class="inp-label">Cabin</label><input class="inp" id="e-cabin" value="${u.cabin||''}"/></div>
+        <div class="fgrp"><label class="inp-label">Experience</label><input class="inp" id="e-exp" value="${u.experience||''}"/></div>
+      </div>
+      ${!isBase?`<div class="fgrp"><label class="inp-label">New Password (blank = keep current)</label><input class="inp" type="password" id="e-pass" placeholder="Leave blank to keep current"/></div>`:''}`;
+  }
+
+  document.getElementById('editModal').classList.add('open');
+}
+
+// ── SAVE EDIT — writes directly to SQLite via Node API ─────
+async function saveEdit() {
+  if (!editingId) return;
+  const all = getAllUsers();
+  const u   = all.find(x=>x.id===editingId);
+  const adminId = localStorage.getItem('userId');
+
+  const payload = { admin_id: adminId };
+  const fieldMap = {
+    name:'e-name', college_email:'e-clgemail', personal_email:'e-persmail',
+    phone:'e-phone', dept:'e-dept', year:'e-year', section:'e-section',
+    blood:'e-blood', wallet:'e-wallet', address:'e-address', roll_no:'e-roll',
+    designation:'e-desig', subjects:'e-sub',
+    linkedin_url:'e-linkedin', github_url:'e-github',
+    leetcode_url:'e-leetcode', tryhackme_url:'e-tryhackme',
+  };
+  Object.entries(fieldMap).forEach(([key,elId])=>{
+    const el=document.getElementById(elId); if(el) payload[key]=el.type==='number'?Number(el.value):el.value;
+  });
+  const newPass = document.getElementById('e-pass')?.value.trim();
+  if(newPass && newPass.length>=6) payload.new_password = newPass;
+
+  // Write to live SQLite DB
+  let r;
+  try {
+    const res = await fetch(`${window.API_BASE||'http://localhost:3000/api'}/users/${editingId}`, {
+      method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+    });
+    r = await res.json();
+  } catch(e){ r = {success:false, _offline:true}; }
+
+  if(!r.success && r._offline){
+    // Offline fallback: localStorage
+    let extras = getExtraUsers();
+    let eu = extras.find(x=>x.id===editingId);
+    if(!eu){ eu={...u}; extras.push(eu); }
+    if(payload.name)    eu.name    = payload.name;
+    if(payload.phone)   eu.phone   = payload.phone;
+    if(payload.wallet!==undefined) eu.wallet = payload.wallet;
+    if(newPass) eu.password = newPass;
+    saveExtraUsers(extras);
+  } else if(r.user){
+    // Cache the live server response
+    localStorage.setItem('liveUser_'+editingId, JSON.stringify(r.user));
+  }
+
+  logAction(`Edited: ${payload.name||u?.name||editingId} (${editingId})`,'edit');
+  closeModal('editModal');
+  toast(r.success?'User updated in database ✓':'Saved locally (offline)','ok');
+  buildDash();
+  if(document.getElementById('a-users')?.classList.contains('active'))    renderUsersTable();
+  if(document.getElementById('a-students')?.classList.contains('active')) renderStudentsTable();
+  if(document.getElementById('a-staff')?.classList.contains('active'))    renderStaffTable();
+}
+// ORIGINAL saveEdit kept as __origSaveEdit for offline reference
+function __origSaveEdit() {
+  if (!editingId) return;
+  const all = getAllUsers();
+  const u = all.find(x=>x.id===editingId);
+  if (!u) return;
+
+  // Always update in extras
+  let extras = getExtraUsers();
+  let eu = extras.find(x=>x.id===editingId);
+  if (!eu) {
+    // clone from base
+    eu = {...u}; extras.push(eu);
+  }
+
+  const name = document.getElementById('e-name')?.value.trim();
+  if (name) eu.name = name;
+  const email = document.getElementById('e-email')?.value.trim();
+  if (email !== undefined) eu.email = email;
+  const phone = document.getElementById('e-phone')?.value.trim();
+  if (phone !== undefined) eu.phone = phone;
+  const dept = document.getElementById('e-dept')?.value;
+  if (dept) eu.dept = dept;
+
+  if (u.role === 'student') {
+    const roll = document.getElementById('e-roll')?.value.trim();
+    if (roll !== undefined) eu.rollNo = roll;
+    const year = document.getElementById('e-year')?.value;
+    if (year) eu.year = parseInt(year);
+    const sec = document.getElementById('e-section')?.value;
+    if (sec) eu.section = sec;
+    const blood = document.getElementById('e-blood')?.value;
+    if (blood) eu.blood = blood;
+    const wallet = document.getElementById('e-wallet')?.value;
+    if (wallet !== undefined) eu.wallet = parseInt(wallet)||0;
+    const addr = document.getElementById('e-address')?.value.trim();
+    if (addr !== undefined) eu.address = addr;
+  } else {
+    const desig = document.getElementById('e-desig')?.value;
+    if (desig) eu.designation = desig;
+    const sub = document.getElementById('e-sub')?.value.trim();
+    if (sub !== undefined) eu.subject = sub;
+    const cabin = document.getElementById('e-cabin')?.value.trim();
+    if (cabin !== undefined) eu.cabin = cabin;
+    const exp = document.getElementById('e-exp')?.value.trim();
+    if (exp !== undefined) eu.experience = exp;
+  }
+
+  const newPass = document.getElementById('e-pass')?.value.trim();
+  if (newPass && newPass.length >= 6) eu.password = newPass;
+
+  saveExtraUsers(extras);
+  logAction(`Edited user: ${eu.name} (${eu.id})`, 'edit');
+  closeModal('editModal');
+  toast('User updated successfully!', 'ok');
+  buildDash();
+  // Refresh current table if open
+  if (document.getElementById('a-users').classList.contains('active'))    renderUsersTable();
+  if (document.getElementById('a-students').classList.contains('active')) renderStudentsTable();
+  if (document.getElementById('a-staff').classList.contains('active'))    renderStaffTable();
+}
+
+// ─── DELETE USER ──────────────────────────────────────────
+function openDelete(id, name) {
+  deletingId = id;
+  document.getElementById('deleteUserName').textContent = name + ' (' + id + ')';
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+// ── CONFIRM DELETE — soft-delete in SQLite ──────────────────
+async function confirmDelete() {
+  if(!deletingId) return;
+  const all = getAllUsers();
+  const u   = all.find(x=>x.id===deletingId);
+  const adminId = localStorage.getItem('userId');
+
+  let r;
+  try {
+    const res = await fetch(`${window.API_BASE||'http://localhost:3000/api'}/users/${deletingId}`, {
+      method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify({admin_id:adminId})
+    });
+    r = await res.json();
+  } catch(e){ r={success:false,_offline:true}; }
+
+  // Also update localStorage for UI consistency
+  const deleted = JSON.parse(localStorage.getItem('mcet_deleted_users')||'[]');
+  if(!deleted.includes(deletingId)){ deleted.push(deletingId); localStorage.setItem('mcet_deleted_users',JSON.stringify(deleted)); }
+
+  logAction(`Deleted: ${u?.name||deletingId} (${deletingId})`,'delete');
+  closeModal('deleteModal');
+  deletingId=null;
+  toast(r.success?'User deleted from database ✓':'Deleted locally (offline)','ok');
+  buildDash();
+  if(document.getElementById('a-users')?.classList.contains('active'))    renderUsersTable();
+  if(document.getElementById('a-students')?.classList.contains('active')) renderStudentsTable();
+  if(document.getElementById('a-staff')?.classList.contains('active'))    renderStaffTable();
+}
+function __origConfirmDelete() {
+  if (!deletingId) return;
+  const all = getAllUsers();
+  const u = all.find(x=>x.id===deletingId);
+  const deletedUsers = JSON.parse(localStorage.getItem('mcet_deleted_users')||'[]');
+  if (!deletedUsers.includes(deletingId)) deletedUsers.push(deletingId);
+  localStorage.setItem('mcet_deleted_users', JSON.stringify(deletedUsers));
+  
+  logAction(`Deleted user: ${u?.name||deletingId} (${deletingId})`, 'delete');
+  closeModal('deleteModal');
+  deletingId = null;
+  toast('User deleted successfully.', 'ok');
+  buildDash();
+  if (document.getElementById('a-users').classList.contains('active'))    renderUsersTable();
+  if (document.getElementById('a-students').classList.contains('active')) renderStudentsTable();
+  if (document.getElementById('a-staff').classList.contains('active'))    renderStaffTable();
+}
+
+function toggleLock(id) {
+  const lockedUsers = JSON.parse(localStorage.getItem('mcet_locked_users')||'[]');
+  const idx = lockedUsers.indexOf(id);
+  const u = findUser(id);
+  if (idx > -1) {
+    lockedUsers.splice(idx, 1);
+    toast('Account Unlocked for ' + (u?.name||id), 'ok');
+    logAction(`Unlocked account: ${u?.name||id} (${id})`, 'edit');
+  } else {
+    lockedUsers.push(id);
+    toast('Account Locked for ' + (u?.name||id), 'ok');
+    logAction(`Locked account: ${u?.name||id} (${id})`, 'edit');
+  }
+  localStorage.setItem('mcet_locked_users', JSON.stringify(lockedUsers));
+  if (document.getElementById('a-students').classList.contains('active')) renderStudentsTable();
+}
+
+// ─── MODAL ────────────────────────────────────────────────
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  editingId = null;
+}
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('open'); });
+});
+
+// ─── ACTIVITY LOG ─────────────────────────────────────────
+function logAction(text, type) {
+  const colors = { add:'var(--success)', edit:'var(--blue)', delete:'var(--danger)' };
+  activityLog.unshift({ text, type, time: new Date().toLocaleTimeString('en-IN'), color: colors[type]||'var(--muted)' });
+  if (activityLog.length > 50) activityLog.pop();
+  // persist
+  try { localStorage.setItem('mcet_admin_log', JSON.stringify(activityLog.slice(0,20))); } catch(e){}
+}
+
+// ── ACTIVITY LOG — live from SQLite with login stats ────────
+async function renderActivityLog() {
+  const el = document.getElementById('activityLog');
+  const adminId = localStorage.getItem('userId');
+
+  // Local log first (instant)
+  const localLog = activityLog;
+  if(localLog.length){
+    el.innerHTML = localLog.map(a=>`<div class="act-row">
+      <div class="act-dot" style="background:${a.color||'var(--muted)'}"></div>
+      <div class="act-text">${a.text}</div>
+      <div class="act-time">${a.time}</div>
+    </div>`).join('');
+  }
+
+  // Inject login summary section
+  let summaryEl = document.getElementById('__loginSummary');
+  if(!summaryEl){
+    summaryEl = document.createElement('div');
+    summaryEl.id = '__loginSummary';
+    const section = document.getElementById('a-activity');
+    if(section) section.appendChild(summaryEl);
+  }
+  summaryEl.innerHTML = '<div class="card mt"><div style="font-size:13px;font-weight:700;margin-bottom:12px">👥 Student Login Statistics</div><div id="__loginTableWrap" style="color:var(--muted);font-size:12.5px">Loading from database…</div></div>';
+
+  // Fetch from live SQLite DB
+  try {
+    const res = await fetch(`${window.API_BASE||'http://localhost:3000/api'}/activity-log?admin_id=${adminId}&limit=200`);
+    const r   = await res.json();
+    if(!r.success) throw new Error(r.error);
+
+    // Render full DB activity log
+    if(r.logs?.length){
+      el.innerHTML = r.logs.slice(0,80).map(l=>{
+        const color = l.action.includes('SUCCESS')?'var(--success)':l.action.includes('FAILED')||l.action.includes('LOCKED')||l.action.includes('DELETE')?'var(--danger)':l.action.includes('EDIT')||l.action.includes('UPDATE')?'var(--blue)':l.action.includes('ADD')||l.action.includes('POSTED')?'var(--success)':'var(--muted)';
+        return `<div class="act-row">
+          <div class="act-dot" style="background:${color}"></div>
+          <div class="act-text"><strong>${l.user_name||l.user_id}</strong> <span style="color:var(--muted);font-size:10.5px">(${l.user_id})</span> — ${l.action}${l.details?` <span style="color:var(--sub);font-size:10.5px">· ${l.details}</span>`:''}
+          ${l.ip_address?`<span style="font-size:9.5px;color:var(--muted)"> · ${l.ip_address}</span>`:''}</div>
+          <div class="act-time">${new Date(l.logged_at).toLocaleString('en-IN',{dateStyle:'short',timeStyle:'short'})}</div>
+        </div>`;
+      }).join('') || '<p style="color:var(--muted);font-size:12.5px">No activity yet.</p>';
+    }
+
+    // Render login stats table
+    buildLoginTable(r.login_summary||[]);
+
+  } catch(e){
+    // Offline fallback
+    const localLogs = JSON.parse(localStorage.getItem('mcet_login_log')||'[]');
+    const map={};
+    localLogs.forEach(l=>{
+      if(!map[l.userId]) map[l.userId]={id:l.userId,name:l.name,role:l.role,total_attempts:0,success_logins:0,failed_attempts:0,last_seen:null};
+      map[l.userId].total_attempts++;
+      if(l.action==='LOGIN_SUCCESS') map[l.userId].success_logins++;
+      else map[l.userId].failed_attempts++;
+      if(!map[l.userId].last_seen||l.time>map[l.userId].last_seen) map[l.userId].last_seen=l.time;
+    });
+    buildLoginTable(Object.values(map));
+  }
+}
+
+let _loginTableData = [];
+function buildLoginTable(data){
+  _loginTableData = data;
+  const wrap = document.getElementById('__loginTableWrap');
+  if(!wrap) return;
+  const locked = JSON.parse(localStorage.getItem('mcet_locked_users')||'[]');
+  const rows   = data.filter(r=>r.role==='student'||!r.role);
+  if(!rows.length){ wrap.innerHTML='<p style="color:var(--muted);font-size:12.5px;padding:12px 0">No login data yet.</p>'; return; }
+  rows.sort((a,b)=>(parseInt(b.total_attempts)||0)-(parseInt(a.total_attempts)||0));
+  wrap.innerHTML=`<div style="overflow-x:auto"><table class="tbl" style="font-size:12px"><thead><tr>
+    <th>Student</th><th>Total Logins</th><th style="color:var(--success)">✓ Success</th>
+    <th style="color:var(--danger)">✗ Failed</th><th>Last Seen</th><th>Status</th><th>Actions</th>
+  </tr></thead><tbody>
+  ${rows.map(s=>{
+    const isLocked = s.is_locked||locked.includes(s.id);
+    const total    = parseInt(s.total_attempts)||0;
+    const success  = parseInt(s.success_logins)||0;
+    const failed   = parseInt(s.failed_attempts)||0;
+    const lastSeen = s.last_seen ? new Date(s.last_seen).toLocaleString('en-IN',{dateStyle:'short',timeStyle:'short'}) : '—';
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:8px">
+        <div style="width:30px;height:30px;border-radius:8px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:var(--accent)">${(s.name||s.id||'?')[0].toUpperCase()}</div>
+        <div><div style="font-weight:700">${s.name||s.id}</div><div style="font-size:10px;color:var(--muted)">${s.id}</div></div>
+      </div></td>
+      <td><strong style="font-size:15px">${total}</strong></td>
+      <td><span style="color:var(--success);font-weight:700;font-size:13px">${success}</span></td>
+      <td><span style="color:${failed>=5?'var(--danger)':failed>=3?'var(--accent)':'var(--muted)'};font-weight:700;font-size:13px">${failed}</span>
+        ${failed>=5?'<span class="badge br" style="font-size:8px;margin-left:4px">RISK</span>':''}</td>
+      <td style="font-size:11px;color:var(--muted)">${lastSeen}</td>
+      <td><span class="badge ${isLocked?'br':'bg'}">${isLocked?'🔒 Locked':'✓ Active'}</span></td>
+      <td><div style="display:flex;gap:5px">
+        ${isLocked
+          ? `<button class="btn btn-s btn-sm" onclick="adminToggleLock('${s.id}',false)">🔓 Unlock</button>`
+          : `<button class="btn btn-d btn-sm" onclick="adminToggleLock('${s.id}',true)">🔒 Lock</button>`}
+        <button class="btn btn-g btn-sm" style="font-size:10px;padding:4px 8px" onclick="openEdit('${s.id}')">✏️</button>
+      </div></td>
+    </tr>`;
+  }).join('')}
+  </tbody></table></div>`;
+}
+
+async function adminToggleLock(id, lock){
+  const adminId = localStorage.getItem('userId');
+  try {
+    await fetch(`${window.API_BASE||'http://localhost:3000/api'}/users/${id}`,{
+      method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({admin_id:adminId,is_locked:lock?1:0})
+    });
+  } catch(e){}
+  const lk = JSON.parse(localStorage.getItem('mcet_locked_users')||'[]');
+  if(lock && !lk.includes(id)) lk.push(id);
+  if(!lock){ const i=lk.indexOf(id); if(i>-1) lk.splice(i,1); }
+  localStorage.setItem('mcet_locked_users',JSON.stringify(lk));
+  logAction(`${lock?'Locked':'Unlocked'} account: ${id}`,'edit');
+  toast(`Account ${lock?'locked':'unlocked'} ✓`,'ok');
+  renderActivityLog();
+}
+
+// ── LiveDB handlers for admin ─────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  if(!window.LiveDB) return;
+  window.LiveDB.on('user_added', u => {
+    toast(`New user added: ${u.name} (${u.id}) 🆕`,'ok');
+    buildDash();
+    if(document.getElementById('a-users')?.classList.contains('active')) renderUsersTable();
+    if(document.getElementById('a-students')?.classList.contains('active')) renderStudentsTable();
+    if(document.getElementById('a-staff')?.classList.contains('active')) renderStaffTable();
+  });
+  window.LiveDB.on('user_updated', u => {
+    localStorage.setItem('liveUser_'+u.id, JSON.stringify(u));
+    if(document.getElementById('a-users')?.classList.contains('active')) renderUsersTable();
+    if(document.getElementById('a-students')?.classList.contains('active')) renderStudentsTable();
+  });
+  window.LiveDB.on('user_deleted', ({id}) => {
+    toast(`User ${id} deleted`,'ok');
+    buildDash();
+    if(document.getElementById('a-users')?.classList.contains('active')) renderUsersTable();
+  });
+  window.LiveDB.on('announcement_added', ()=>{
+    if(document.getElementById('a-announcements')?.classList.contains('active')) buildAdminAnn();
+  });
+});
+
+function __origRenderActivityLog() {
+  const saved = JSON.parse(localStorage.getItem('mcet_admin_log')||'[]');
+  const log = activityLog.length ? activityLog : saved;
+  const el = document.getElementById('activityLog');
+  if (!log.length) { el.innerHTML='<p style="color:var(--muted);font-size:13px">No activity yet in this session.</p>'; return; }
+  el.innerHTML = log.map(a=>`
+    <div class="act-row">
+      <div class="act-dot" style="background:${a.color}"></div>
+      <div class="act-text">${a.text}</div>
+      <div class="act-time">${a.time}</div>
+    </div>`).join('');
+}
+
+function clearLog() {
+  activityLog = [];
+  localStorage.removeItem('mcet_admin_log');
+  renderActivityLog();
+  toast('Activity log cleared.', 'ok');
+}
+
+// ─── TOAST ────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, type='ok') {
+  const el = document.getElementById('toast');
+  el.textContent = (type==='ok'?'✓ ':'✕ ') + msg;
+  el.className = 'toast show ' + (type==='ok'?'ok':'err');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'), 3200);
+}
+
+
+// ─── THEME — delegated to api.js MCET_Theme ─────────────────
+(function(){ if(window.MCET_Theme) window.MCET_Theme.load(); })();
+
+// ─── DOWNLOAD BLANK FORM ────────────────────────────────────
+function downloadBlankForm(){
+  const role=addRole;
+  const title=role==='student'?'New Student Registration Form':'New Staff Registration Form';
+  const fields=role==='student'
+    ?['Full Name','Phone / ID','Roll Number','Year','Section','Department','Batch','Email','Blood Group','Date of Birth','Wallet Balance','Address','Password','Confirm Password']
+    :['Full Name','Staff ID','Department','Designation','Subject / Specialization','Cabin / Room','Email','Phone','Experience','Password','Confirm Password'];
+  const html=`<div style="font-family:Outfit,sans-serif;padding:30px;max-width:600px;margin:auto">
+    <h2 style="text-align:center;margin-bottom:6px">${title}</h2>
+    <p style="text-align:center;color:#888;font-size:12px;margin-bottom:24px">MCET Hub — Admin Department</p>
+    ${fields.map(f=>`<div style="margin-bottom:16px"><label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#666;display:block;margin-bottom:4px">${f}</label><div style="border-bottom:1.5px solid #ccc;padding-bottom:18px"></div></div>`).join('')}
+    <div style="margin-top:30px;display:flex;justify-content:space-between;font-size:11px;color:#aaa"><span>Date: _______________</span><span>Signature: _______________</span></div>
+  </div>`;
+  const el=document.createElement('div');
+  el.innerHTML=html;
+  document.body.appendChild(el);
+  html2pdf().set({margin:10,filename:title.replace(/ /g,'_')+'.pdf',jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(el).save().then(()=>document.body.removeChild(el));
+}
+
+// ─── ANNOUNCEMENTS ─────────────────────────────────────────
+function adminPostAnn(){
+  const title=document.getElementById('admin-ann-title').value.trim();
+  const content=document.getElementById('admin-ann-content').value.trim();
+  const cat=document.getElementById('admin-ann-cat').value;
+  const prio=document.getElementById('admin-ann-prio').value;
+  if(!title||!content){toast('Fill title and content.','err');return;}
+  const saved=JSON.parse(localStorage.getItem('mcet_announcements')||'[]');
+  saved.unshift({id:Date.now(),title,content,category:cat,priority:prio,date:new Date().toLocaleDateString('en-CA'),postedBy:CUR.name});
+  localStorage.setItem('mcet_announcements',JSON.stringify(saved));
+  document.getElementById('admin-ann-title').value='';
+  document.getElementById('admin-ann-content').value='';
+  buildAdminAnn();
+  logAction('Posted announcement: '+title,'add');
+  toast('Announcement broadcast!','ok');
+}
+function buildAdminAnn(){
+  const saved=JSON.parse(localStorage.getItem('mcet_announcements')||'[]');
+  const delIds=JSON.parse(localStorage.getItem('mcet_deleted_notifs')||'[]');
+  let all=[...saved,...MCET_DATA.announcements].sort((a,b)=>b.id-a.id);
+  all = all.filter(a => !delIds.includes(a.id));
+  const el=document.getElementById('adminAnnList');
+  if(!all.length){el.innerHTML='<p style="color:var(--muted)">No announcements.</p>';return;}
+  el.innerHTML=all.map(a=>`
+    <div class="ann-admin-row">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span class="badge ${a.priority==='high'?'bo':a.priority==='medium'?'bb':'bt'}" style="font-size:9px">${a.category}</span>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:10.5px;color:var(--muted)">${a.date}</span>
+          <button onclick="deleteAnnouncement(${a.id})" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:13px">✕</button>
+        </div>
+      </div>
+      <div style="font-size:13px;font-weight:700">${a.title}</div>
+      <div style="font-size:11.5px;color:var(--sub);margin-top:4px;line-height:1.5">${a.content}</div>
+    </div>`).join('');
+}
+function deleteAnnouncement(id){
+  const delIds=JSON.parse(localStorage.getItem('mcet_deleted_notifs')||'[]');
+  if (!delIds.includes(id)) delIds.push(id);
+  localStorage.setItem('mcet_deleted_notifs',JSON.stringify(delIds));
+  buildAdminAnn();
+  logAction('Deleted announcement ('+id+')','delete');
+  toast('Announcement deleted.','ok');
+}
+
+// ─── COMPLAINTS ────────────────────────────────────────────
+function buildAdminComplaints(){
+  const all=JSON.parse(localStorage.getItem('mcet_complaints')||'[]');
+  // Add base complaints
+  const base=[];
+  Object.values(MCET_DATA.complaints||{}).forEach(arr=>base.push(...arr));
+  const combined=[...all,...base.filter(b=>!all.find(a=>a.id===b.id))];
+  const pending=combined.filter(c=>c.status==='Pending').length;
+  const escalated=combined.filter(c=>c.status==='Escalated').length;
+  const resolved=combined.filter(c=>c.status==='Resolved').length;
+  document.getElementById('complaintStats').innerHTML=`
+    <div class="stat-card c-orange"><div class="stat-icon">📋</div><div class="stat-val" style="color:var(--accent)">${combined.length}</div><div class="stat-label">Total</div></div>
+    <div class="stat-card c-orange"><div class="stat-icon">⏳</div><div class="stat-val" style="color:var(--accent)">${pending}</div><div class="stat-label">Pending</div></div>
+    <div class="stat-card c-red"><div class="stat-icon">🚨</div><div class="stat-val" style="color:var(--danger)">${escalated}</div><div class="stat-label">Escalated</div></div>
+    <div class="stat-card c-green"><div class="stat-icon">✅</div><div class="stat-val" style="color:var(--success)">${resolved}</div><div class="stat-label">Resolved</div></div>`;
+  const el=document.getElementById('adminComplaintList');
+  if(!combined.length){el.innerHTML='<p style="color:var(--muted)">No complaints.</p>';return;}
+  const sMap={'Resolved':'bg','In Progress':'bb','Escalated':'br','Pending':'bo'};
+  el.innerHTML=combined.map(c=>`
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:13px;padding:14px;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <div><div style="font-size:13.5px;font-weight:700">${c.title}</div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:2px">${c.id} · ${c.type} · ${c.date}${c.anonymous?' · 🔒 Anon':c.studentId?' · '+c.studentId:''}</div></div>
+        <span class="badge ${sMap[c.status]||'bo'}" style="font-size:9px">${c.status}</span>
+      </div>
+      <div style="font-size:12px;color:var(--sub);margin-bottom:10px">${c.anonymous?'[Anonymous report — content hidden from staff]':c.desc}</div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap">
+        <button class="btn btn-b btn-sm" onclick="adminActComplaint('${c.id}','In Progress')">In Progress</button>
+        <button class="btn btn-s btn-sm" onclick="adminActComplaint('${c.id}','Resolved')">Resolve</button>
+        <button class="btn btn-d btn-sm" onclick="adminActComplaint('${c.id}','Escalated')">Escalate to HOD</button>
+      </div>
+    </div>`).join('');
+}
+function adminActComplaint(id,status){
+  const reqs=JSON.parse(localStorage.getItem('mcet_complaints')||'[]');
+  const c=reqs.find(x=>x.id===id);
+  if(c){c.status=status;if(status==='Resolved'){const r=prompt('Send reply to student:','Your complaint has been addressed.');if(r)c.reply=r;}}
+  localStorage.setItem('mcet_complaints',JSON.stringify(reqs));
+  buildAdminComplaints();
+  logAction('Updated complaint '+id+' to '+status,'edit');
+  toast('Complaint updated: '+status,'ok');
+}
+
+// ─── DOCUMENTS ─────────────────────────────────────────────
+function buildAdminDocs(){
+  const typeIcons={Identity:'🪪',Academic:'🎓',Financial:'💰',Medical:'🏥',Achievement:'🏆',Other:'📄'};
+  const all=getAllUsers().filter(u=>u.role==='student');
+  let pending=[];
+  all.forEach(u=>{
+    const docs=[...(MCET_DATA.documents?.[u.id]||MCET_DATA.documents?.default||[]),...JSON.parse(localStorage.getItem('mcet_docs_'+u.id)||'[]')];
+    docs.filter(d=>d.status==='Pending').forEach(d=>pending.push({...d,studentName:u.name,studentId:u.id}));
+  });
+  const el=document.getElementById('adminDocList');
+  if(!pending.length){el.innerHTML='<p style="color:var(--success);font-size:13px;padding:10px 0">✅ All documents verified! No pending submissions.</p>';return;}
+  el.innerHTML=pending.map(d=>`
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:13px;padding:13px;display:flex;align-items:center;gap:13px;margin-bottom:8px">
+      <div style="font-size:26px">${typeIcons[d.type]||'📄'}</div>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:700">${d.name}</div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:2px">${d.studentName} (${d.studentId}) · ${d.type} · ${d.size}</div>
+      </div>
+      <div style="display:flex;gap:7px">
+        <button class="btn btn-s btn-sm" onclick="verifyDoc('${d.studentId}','${d.id}')">✅ Verify</button>
+        <button class="btn btn-d btn-sm" onclick="rejectDoc('${d.studentId}','${d.id}')">✕ Reject</button>
+      </div>
+    </div>`).join('');
+}
+function verifyDoc(uid,docId){
+  const docs=JSON.parse(localStorage.getItem('mcet_docs_'+uid)||'[]');
+  const d=docs.find(x=>x.id===docId);
+  if(d){d.status='Verified';localStorage.setItem('mcet_docs_'+uid,JSON.stringify(docs));}
+  buildAdminDocs();
+  logAction('Verified document '+docId+' for '+uid,'edit');
+  toast('Document verified!','ok');
+}
+function rejectDoc(uid,docId){
+  const docs=JSON.parse(localStorage.getItem('mcet_docs_'+uid)||'[]');
+  const idx=docs.findIndex(x=>x.id===docId);
+  if(idx>=0){docs.splice(idx,1);localStorage.setItem('mcet_docs_'+uid,JSON.stringify(docs));}
+  buildAdminDocs();
+  toast('Document rejected.','ok');
+}
+
+// ─── FEES OVERVIEW ─────────────────────────────────────────
+function buildAdminFees(){
+  const all=getAllUsers().filter(u=>u.role==='student');
+  let totalDue=0,totalPaid=0;
+  all.forEach(u=>{
+    const f=MCET_DATA.fees?.[u.id]||MCET_DATA.fees?.default;
+    if(f){totalDue+=f.pending.reduce((a,x)=>a+x.amount,0);totalPaid+=f.paid.reduce((a,x)=>a+x.amount,0);}
+  });
+  document.getElementById('adminFeeStats').innerHTML=`
+    <div class="stat-card c-green"><div class="stat-icon">✅</div><div class="stat-val" style="color:var(--success);font-size:16px">₹${totalPaid.toLocaleString('en-IN')}</div><div class="stat-label">Total Collected</div></div>
+    <div class="stat-card c-red"><div class="stat-icon">⏳</div><div class="stat-val" style="color:var(--danger);font-size:16px">₹${totalDue.toLocaleString('en-IN')}</div><div class="stat-label">Total Pending</div></div>
+    <div class="stat-card c-blue"><div class="stat-icon">🎓</div><div class="stat-val" style="color:var(--blue)">${all.length}</div><div class="stat-label">Total Students</div></div>
+    <div class="stat-card c-orange"><div class="stat-icon">⚠️</div><div class="stat-val" style="color:var(--accent)">${all.filter(u=>(MCET_DATA.fees?.[u.id]||MCET_DATA.fees?.default)?.pending.length>0).length}</div><div class="stat-label">Defaulters</div></div>`;
+  document.getElementById('adminFeeTable').innerHTML=all.map(u=>{
+    const f=MCET_DATA.fees?.[u.id]||MCET_DATA.fees?.default;
+    const due=f?f.pending.reduce((a,x)=>a+x.amount,0):0;
+    const lastPaid=f&&f.paid.length?f.paid[f.paid.length-1]:null;
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:9px"><div class="av av-s" style="width:30px;height:30px;font-size:12px">${u.name[0]}</div><div style="font-size:12.5px;font-weight:700">${u.name}</div></div></td>
+      <td style="font-size:11.5px;color:var(--muted)">${u.rollNo||u.id}</td>
+      <td><span style="color:${due>0?'var(--danger)':'var(--success)'};font-weight:700">₹${due.toLocaleString('en-IN')}</span></td>
+      <td style="font-size:11.5px;color:var(--muted)">${lastPaid?lastPaid.date:'—'}</td>
+      <td><span class="badge ${due>0?'br':'bg'}">${due>0?'Due':'Clear'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── ADMIN: MARKS MANAGEMENT ───────────────────────────────
+let adminEditMarkStudentId = null;
+
+function buildAdminMarks() {
+  // Populate student select
+  const students = getAllUsers().filter(u=>u.role==='student');
+  const sel = document.getElementById('adm-marks-student');
+  sel.innerHTML = '<option value="">— All Students —</option>' +
+    students.map(u=>`<option value="${u.id}">${u.name} (${u.rollNo||u.id})</option>`).join('');
+  renderAdminMarkTable();
+}
+
+function getEffectiveMarks(sid) {
+  // Check localStorage overrides from staff uploads first
+  const saved = JSON.parse(localStorage.getItem('mcet_marks_records')||'[]');
+  const base = JSON.parse(JSON.stringify(MCET_DATA.marks[sid] || MCET_DATA.marks.default || {subjects:[]}));
+  // Apply any staff-saved overrides
+  saved.forEach(rec => {
+    rec.records?.forEach(r => {
+      if (r.sid !== sid) return;
+      const subObj = base.subjects?.find(x=>x.code===rec.sub);
+      if (subObj) { subObj[rec.type] = r.score; }
+    });
+  });
+  // Apply admin overrides
+  const adminOverrides = JSON.parse(localStorage.getItem('mcet_admin_marks_'+sid)||'{}');
+  base.subjects?.forEach(sub => {
+    if (adminOverrides[sub.code]) {
+      Object.assign(sub, adminOverrides[sub.code]);
+    }
+  });
+  return base;
+}
+
+function renderAdminMarkTable() {
+  const filterSid = document.getElementById('adm-marks-student')?.value || '';
+  const filterSub = document.getElementById('adm-marks-sub')?.value || '';
+  const students = getAllUsers().filter(u=>u.role==='student');
+  const show = filterSid ? students.filter(u=>u.id===filterSid) : students;
+  const wrap = document.getElementById('adminMarksTableWrap');
+  if (!show.length) { wrap.innerHTML='<p style="color:var(--muted);font-size:13px">No students found.</p>'; return; }
+  wrap.innerHTML = show.map(u => {
+    const md = getEffectiveMarks(u.id);
+    const subs = filterSub ? md.subjects?.filter(s=>s.code===filterSub) : md.subjects;
+    if (!subs?.length) return '';
+    return `<div style="margin-bottom:18px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <div class="av av-s" style="width:30px;height:30px;font-size:12px">${u.name[0]}</div>
+        <div style="font-size:13px;font-weight:700">${u.name}</div>
+        <span style="font-size:10.5px;color:var(--muted)">${u.rollNo||u.id}</span>
+        <button class="btn btn-p btn-sm" style="margin-left:auto" onclick="openAdminMarkEdit('${u.id}')">✏️ Edit All Marks</button>
+      </div>
+      <table class="tbl" style="margin-bottom:0">
+        <thead><tr><th>Subject</th><th>Code</th><th>IA1/50</th><th>IA2/50</th><th>Avg/50</th><th>Model</th><th>Grade</th></tr></thead>
+        <tbody>${subs.map(s=>`<tr>
+          <td style="font-size:12px">${s.name}</td>
+          <td style="font-size:11px;color:var(--muted)">${s.code}</td>
+          <td style="font-weight:700;color:${(s.ia1||0)>=25?'var(--success)':'var(--danger)'}">${s.ia1??'—'}</td>
+          <td style="font-weight:700;color:${(s.ia2||0)>=25?'var(--success)':'var(--danger)'}">${s.ia2??'—'}</td>
+          <td style="font-weight:700;color:var(--accent)">${s.ia1!=null&&s.ia2!=null?Math.round((s.ia1+s.ia2)/2):'—'}</td>
+          <td style="font-weight:700">${s.model??'—'}</td>
+          <td><span class="badge ${s.grade==='O'?'bg':s.grade==='A+'?'bg':s.grade==='A'?'bb':s.grade==='B+'||s.grade==='B'?'bo':'br'}">${s.grade||'—'}</span></td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+  }).join('');
+}
+
+function openAdminMarkEdit(sid) {
+  adminEditMarkStudentId = sid;
+  const u = getAllUsers().find(x=>x.id===sid);
+  const md = getEffectiveMarks(sid);
+  document.getElementById('adminMarkEditLabel').textContent = u?.name || sid;
+  const fields = document.getElementById('adminMarkEditFields');
+  fields.innerHTML = (md.subjects||[]).map(s=>`
+    <div class="card" style="padding:14px;background:var(--card2)">
+      <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:10px">${s.name}</div>
+      <div class="fgrp" style="margin-bottom:8px">
+        <label class="inp-label">IA 1 (max 50)</label>
+        <input type="number" class="inp" id="ame-${s.code}-ia1" value="${s.ia1??''}" min="0" max="50" placeholder="0-50"/>
+      </div>
+      <div class="fgrp" style="margin-bottom:8px">
+        <label class="inp-label">IA 2 (max 50)</label>
+        <input type="number" class="inp" id="ame-${s.code}-ia2" value="${s.ia2??''}" min="0" max="50" placeholder="0-50"/>
+      </div>
+      <div class="fgrp" style="margin-bottom:8px">
+        <label class="inp-label">Model (max 100)</label>
+        <input type="number" class="inp" id="ame-${s.code}-model" value="${s.model??''}" min="0" max="100" placeholder="0-100"/>
+      </div>
+      <div class="fgrp">
+        <label class="inp-label">Grade</label>
+        <select class="inp" id="ame-${s.code}-grade">
+          ${['O','A+','A','B+','B','C','F'].map(g=>`<option ${s.grade===g?'selected':''}>${g}</option>`).join('')}
+        </select>
+      </div>
+    </div>`).join('');
+  document.getElementById('adminMarkEditCard').style.display = 'block';
+  document.getElementById('adminMarkEditCard').scrollIntoView({behavior:'smooth'});
+}
+
+function saveAdminMarks() {
+  const sid = adminEditMarkStudentId;
+  if (!sid) return;
+  const md = getEffectiveMarks(sid);
+  const overrides = JSON.parse(localStorage.getItem('mcet_admin_marks_'+sid)||'{}');
+  (md.subjects||[]).forEach(s=>{
+    const ia1 = document.getElementById('ame-'+s.code+'-ia1')?.value;
+    const ia2 = document.getElementById('ame-'+s.code+'-ia2')?.value;
+    const model = document.getElementById('ame-'+s.code+'-model')?.value;
+    const grade = document.getElementById('ame-'+s.code+'-grade')?.value;
+    if (!overrides[s.code]) overrides[s.code] = {};
+    if (ia1 !== '') overrides[s.code].ia1 = parseInt(ia1);
+    if (ia2 !== '') overrides[s.code].ia2 = parseInt(ia2);
+    if (model !== '') overrides[s.code].model = parseInt(model);
+    if (grade) overrides[s.code].grade = grade;
+    // Also update MCET_DATA in-memory
+    if (MCET_DATA.marks[sid]) {
+      const subObj = MCET_DATA.marks[sid].subjects?.find(x=>x.code===s.code);
+      if (subObj) Object.assign(subObj, overrides[s.code]);
+    }
+  });
+  localStorage.setItem('mcet_admin_marks_'+sid, JSON.stringify(overrides));
+  document.getElementById('adminMarkEditCard').style.display = 'none';
+  logAction('Updated marks for '+getAllUsers().find(u=>u.id===sid)?.name+' ('+sid+')','edit');
+  toast('Marks updated successfully!','ok');
+  renderAdminMarkTable();
+}
+
+// ─── ADMIN: ATTENDANCE OVERRIDE ────────────────────────────
+let adminCondStudentId = null;
+
+function buildAdminAttendance() {
+  const students = getAllUsers().filter(u=>u.role==='student');
+  const sel = document.getElementById('adm-att-student');
+  sel.innerHTML = '<option value="">— All Students —</option>' +
+    students.map(u=>`<option value="${u.id}">${u.name}</option>`).join('');
+
+  // Stats
+  let below=0, eligible=0;
+  students.forEach(u=>{
+    const att = MCET_DATA.attendance[u.id];
+    if (!att) return;
+    const pre = att.subjects.reduce((a,s)=>a+s.present,0);
+    const tot = att.subjects.reduce((a,s)=>a+s.total,0);
+    const pct = tot ? Math.round(pre/tot*100) : 0;
+    if (pct < 75) below++; else eligible++;
+  });
+  document.getElementById('adminAttStats').innerHTML = `
+    <div class="stat-card c-blue"><div class="stat-icon">👥</div><div class="stat-val" style="color:var(--blue)">${students.length}</div><div class="stat-label">Total Students</div></div>
+    <div class="stat-card c-green"><div class="stat-icon">✅</div><div class="stat-val" style="color:var(--success)">${eligible}</div><div class="stat-label">Eligible (≥75%)</div></div>
+    <div class="stat-card c-red"><div class="stat-icon">⚠️</div><div class="stat-val" style="color:var(--danger)">${below}</div><div class="stat-label">Below 75%</div></div>
+    <div class="stat-card c-orange"><div class="stat-icon">📋</div><div class="stat-val" style="color:var(--accent)">${JSON.parse(localStorage.getItem('mcet_condonations')||'[]').length}</div><div class="stat-label">Condonations Granted</div></div>`;
+  renderAdminAttTable();
+}
+
+function renderAdminAttTable() {
+  const filterSid = document.getElementById('adm-att-student')?.value||'';
+  const filterType = document.getElementById('adm-att-filter')?.value||'all';
+  const students = getAllUsers().filter(u=>u.role==='student');
+  const show = filterSid ? students.filter(u=>u.id===filterSid) : students;
+  const condonations = JSON.parse(localStorage.getItem('mcet_condonations')||'[]');
+
+  let rows = show.map(u=>{
+    const att = MCET_DATA.attendance[u.id];
+    if (!att) return null;
+    const pre = att.subjects.reduce((a,s)=>a+s.present,0);
+    const tot = att.subjects.reduce((a,s)=>a+s.total,0);
+    const cond = condonations.filter(c=>c.sid===u.id).reduce((a,c)=>a+(c.periods||0),0);
+    const effectivePct = tot ? Math.round((pre+cond)/tot*100) : 0;
+    const rawPct = tot ? Math.round(pre/tot*100) : 0;
+    return {u, pre, tot, cond, effectivePct, rawPct};
+  }).filter(Boolean);
+
+  if (filterType==='below') rows = rows.filter(r=>r.rawPct<75);
+  if (filterType==='condoned') rows = rows.filter(r=>r.cond>0);
+
+  const el = document.getElementById('adminAttTable');
+  if (!rows.length) { el.innerHTML='<p style="color:var(--muted);font-size:13px;padding:14px 0">No students match.</p>'; return; }
+
+  el.innerHTML = `<table class="tbl">
+    <thead><tr><th>Student</th><th>Present</th><th>Total</th><th>Raw %</th><th>Condoned</th><th>Effective %</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr>
+      <td><div style="display:flex;align-items:center;gap:8px">
+        <div class="av av-s" style="width:28px;height:28px;font-size:11px">${r.u.name[0]}</div>
+        <div><div style="font-size:12.5px;font-weight:700">${r.u.name}</div><div style="font-size:10px;color:var(--muted)">${r.u.rollNo||r.u.id}</div></div>
+      </div></td>
+      <td style="font-weight:700;color:var(--success)">${r.pre}</td>
+      <td>${r.tot}</td>
+      <td><strong style="color:${r.rawPct>=75?'var(--success)':'var(--danger)'}">${r.rawPct}%</strong></td>
+      <td style="color:var(--blue);font-weight:700">${r.cond>0?'+'+r.cond+' periods':'—'}</td>
+      <td><strong style="color:${r.effectivePct>=75?'var(--success)':'var(--danger)'}">${r.effectivePct}%</strong></td>
+      <td><span class="badge ${r.effectivePct>=75?'bg':'br'}">${r.effectivePct>=75?'Eligible':'Low'}</span></td>
+      <td><div style="display:flex;gap:6px">
+        <button class="btn btn-g btn-sm" onclick="openCondForm('${r.u.id}','${r.u.name.replace(/'/g,"\\'")}')">Condone</button>
+      </div></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function openCondForm(sid, name) {
+  adminCondStudentId = sid;
+  document.getElementById('adminCondLabel').textContent = name;
+  document.getElementById('adminCondCard').style.display = 'block';
+  document.getElementById('adminCondCard').scrollIntoView({behavior:'smooth'});
+}
+
+function grantCondonation() {
+  const sid = adminCondStudentId;
+  const reason = document.getElementById('adminCondReason').value;
+  const periods = parseInt(document.getElementById('adminCondPeriods').value)||5;
+  const conds = JSON.parse(localStorage.getItem('mcet_condonations')||'[]');
+  conds.push({sid, reason, periods, grantedBy:CUR.name, grantedOn:new Date().toLocaleDateString('en-IN')});
+  localStorage.setItem('mcet_condonations', JSON.stringify(conds));
+  document.getElementById('adminCondCard').style.display = 'none';
+  logAction('Granted condonation ('+periods+' periods) to '+sid+' — '+reason,'edit');
+  toast('Condonation granted: '+periods+' periods for '+sid,'ok');
+  buildAdminAttendance();
+}
+
+// ─── ADMIN: PHOTO VERIFICATION ─────────────────────────────
+function buildAdminPhotos() {
+  const students = getAllUsers().filter(u=>u.role==='student');
+  let pending=0, approved=0, noPhoto=0;
+  const el = document.getElementById('adminPhotoList');
+  el.innerHTML = students.map(u=>{
+    const photo = localStorage.getItem('mcet_photo_'+u.id);
+    const verified = localStorage.getItem('mcet_photo_verified_'+u.id)==='true';
+    const rejected = localStorage.getItem('mcet_photo_rejected_'+u.id)==='true';
+    if (!photo) { noPhoto++; }
+    else if (verified) { approved++; }
+    else if (!rejected) { pending++; }
+
+    const statusBadge = !photo
+      ? '<span class="badge" style="background:rgba(100,116,139,.12);color:var(--muted);border:1px solid rgba(100,116,139,.2)">No Photo</span>'
+      : verified
+        ? '<span class="badge bg">✅ Approved</span>'
+        : rejected
+          ? '<span class="badge br">❌ Rejected</span>'
+          : '<span class="badge bo">⏳ Pending</span>';
+    return `<div style="background:var(--card2);border:1px solid var(--border);border-radius:16px;padding:16px;text-align:center">
+      <div style="width:72px;height:72px;border-radius:14px;background:linear-gradient(135deg,var(--accent),#c2410c);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#000;margin:0 auto 10px;overflow:hidden;${photo?'background-image:url('+photo+');background-size:cover;background-position:center':''}">
+        ${photo?'':u.name[0]}
+      </div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:2px">${u.name}</div>
+      <div style="font-size:10.5px;color:var(--muted);margin-bottom:9px">${u.rollNo||u.id}</div>
+      <div style="margin-bottom:10px">${statusBadge}</div>
+      ${photo && !verified ? `<div style="display:flex;gap:6px;justify-content:center">
+        <button class="btn btn-s btn-sm" onclick="approvePhoto('${u.id}')">✅ Approve</button>
+        <button class="btn btn-d btn-sm" onclick="rejectPhoto('${u.id}')">✕ Reject</button>
+      </div>` : photo && verified ? `<button class="btn btn-d btn-sm" onclick="revokePhoto('${u.id}')">Revoke</button>` : ''}
+    </div>`;
+  }).join('');
+  document.getElementById('photoStatPending').textContent = pending;
+  document.getElementById('photoStatApproved').textContent = approved;
+  document.getElementById('photoStatRejected').textContent = noPhoto;
+}
+
+function approvePhoto(uid) {
+  localStorage.setItem('mcet_photo_verified_'+uid, 'true');
+  localStorage.removeItem('mcet_photo_rejected_'+uid);
+  logAction('Approved profile photo for '+uid,'edit');
+  toast('Photo approved for '+uid,'ok');
+  buildAdminPhotos();
+}
+function rejectPhoto(uid) {
+  localStorage.setItem('mcet_photo_rejected_'+uid, 'true');
+  localStorage.removeItem('mcet_photo_verified_'+uid);
+  localStorage.removeItem('mcet_photo_'+uid);
+  logAction('Rejected profile photo for '+uid,'edit');
+  toast('Photo rejected and removed for '+uid,'ok');
+  buildAdminPhotos();
+}
+function revokePhoto(uid) {
+  localStorage.removeItem('mcet_photo_verified_'+uid);
+  logAction('Revoked photo approval for '+uid,'edit');
+  toast('Photo approval revoked for '+uid,'ok');
+  buildAdminPhotos();
+}
+
+// ─── LOGOUT ───────────────────────────────────────────────
+function logout() {
+  ['userId','userName','userRole'].forEach(k=>localStorage.removeItem(k));
+  window.location.href = 'login.html';
+}
+</script>
+</body>
+</html>

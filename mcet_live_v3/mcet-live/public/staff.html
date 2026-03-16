@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MCET Hub | Staff Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/blueimp-md5/2.19.0/js/md5.min.js"></script>
+<script src="api.js"></script>
+<script src="data.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f2f8; --panel:#ffffff; --card:#f8f9fc; --card2:#eef0f6;
+  --border:rgba(0,0,0,0.10); --accent:#f97316; --glow:rgba(249,115,22,0.22);
+  --text:#1a1f2e; --muted:#64748b; --sub:#4a5568;
+  --success:#22c55e; --danger:#ef4444; --blue:#3b82f6; --purple:#8b5cf6; --teal:#14b8a6;
+  --font:'Outfit',sans-serif;
+}
+html,body{height:100%;overflow:auto}
+body{font-family:var(--font);background:var(--bg);color:var(--text);display:flex}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(249,115,22,.3);border-radius:4px}
+
+/* ── LAYOUT ── */
+.sidebar{width:248px;min-width:248px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh;overflow:hidden;position:relative;z-index:10}
+.main-wrap{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.right-panel{width:268px;min-width:268px;background:var(--panel);border-left:1px solid var(--border);height:100vh;overflow-y:auto;padding:20px 16px}
+@media(max-width:1200px){.right-panel{display:none}}
+@media(max-width:860px){.sidebar{display:none}}
+
+/* ── SIDEBAR ── */
+.sb-logo{padding:22px 18px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:11px}
+.sb-mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#c2410c);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#000;box-shadow:0 5px 16px var(--glow);flex-shrink:0}
+.sb-title{font-size:17px;font-weight:800;letter-spacing:-.3px}
+.sb-title span{color:var(--accent)}
+.sb-sub{font-size:10px;color:var(--muted)}
+
+.sb-nav{flex:1;padding:12px 10px;overflow-y:auto}
+.sb-label{font-size:9.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:10px 8px 4px}
+.nav-btn{width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;margin:1px 0;border-radius:10px;border:none;background:transparent;color:var(--sub);font-family:var(--font);font-size:12.5px;font-weight:500;cursor:pointer;text-align:left;transition:.2s;position:relative}
+.nav-btn:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.nav-btn.active{background:rgba(249,115,22,.12);color:var(--accent);border:1px solid rgba(249,115,22,.18)}
+.nav-btn .nicon{font-size:15px;width:20px;text-align:center;flex-shrink:0}
+.nav-btn .nbadge{margin-left:auto;background:var(--accent);color:#000;font-size:9px;font-weight:800;padding:1px 6px;border-radius:10px;min-width:18px;text-align:center}
+
+.sb-bottom{padding:12px 10px;border-top:1px solid var(--border)}
+.btn-logout{width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;border:1px solid rgba(239,68,68,.2);background:rgba(239,68,68,.06);color:var(--danger);font-family:var(--font);font-size:12.5px;font-weight:600;cursor:pointer;transition:.2s}
+.btn-logout:hover{background:rgba(239,68,68,.12)}
+
+/* ── TOPBAR ── */
+.topbar{height:56px;min-height:56px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:var(--panel)}
+.topbar-left h3{font-size:15px;font-weight:700}
+.topbar-left p{font-size:10.5px;color:var(--muted)}
+.topbar-right{display:flex;align-items:center;gap:14px}
+.topbar-time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.notif-bell{position:relative;cursor:pointer;font-size:18px;padding:4px;border-radius:8px;transition:.2s}
+.notif-bell:hover{background:rgba(255,255,255,.06)}
+.notif-dot{position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:var(--accent);border:2px solid var(--panel)}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;padding:26px 28px}
+.section{display:none;animation:fadeUp .35s cubic-bezier(.16,1,.3,1)}
+.section.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.page-title{font-size:21px;font-weight:800;margin-bottom:4px}
+.page-sub{font-size:12.5px;color:var(--muted);margin-bottom:22px}
+
+/* ── CARDS & GRID ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+@media(max-width:800px){.grid-2,.grid-3,.grid-4,.grid-5{grid-template-columns:1fr 1fr}}
+.mt{margin-top:14px}
+.card-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin-bottom:5px}
+.card-value{font-size:26px;font-weight:800}
+.card-sub{font-size:11.5px;color:var(--muted);margin-top:3px}
+
+/* ── BADGES ── */
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.bg{background:rgba(34,197,94,.12);color:var(--success);border:1px solid rgba(34,197,94,.2)}
+.br{background:rgba(239,68,68,.12);color:var(--danger);border:1px solid rgba(239,68,68,.2)}
+.bo{background:rgba(249,115,22,.12);color:var(--accent);border:1px solid rgba(249,115,22,.2)}
+.bb{background:rgba(59,130,246,.12);color:var(--blue);border:1px solid rgba(59,130,246,.2)}
+.bp{background:rgba(139,92,246,.12);color:var(--purple);border:1px solid rgba(139,92,246,.2)}
+.bt{background:rgba(20,184,166,.12);color:var(--teal);border:1px solid rgba(20,184,166,.2)}
+
+/* ── INPUTS ── */
+.inp{width:100%;padding:10px 13px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;outline:none;transition:.2s}
+.inp:focus{border-color:var(--accent)}
+.inp-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);display:block;margin-bottom:5px}
+.fgrp{margin-bottom:12px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.frow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:10px;border:none;font-family:var(--font);font-size:12.5px;font-weight:700;cursor:pointer;transition:.2s}
+.btn-p{background:linear-gradient(135deg,var(--accent),#ea6010);color:#000;box-shadow:0 4px 14px var(--glow)}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 8px 22px var(--glow)}
+.btn-g{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--border)}
+.btn-g:hover{background:rgba(255,255,255,.1)}
+.btn-s{background:rgba(34,197,94,.12);color:var(--success);border:1px solid rgba(34,197,94,.22)}
+.btn-d{background:rgba(239,68,68,.12);color:var(--danger);border:1px solid rgba(239,68,68,.22)}
+.btn-b{background:rgba(59,130,246,.12);color:var(--blue);border:1px solid rgba(59,130,246,.22)}
+
+/* ── PROGRESS BAR ── */
+.prog-track{height:6px;background:rgba(255,255,255,.06);border-radius:10px;overflow:hidden;margin-top:7px}
+.prog-fill{height:100%;border-radius:10px;transition:width .6s cubic-bezier(.16,1,.3,1)}
+
+/* ── TABLE ── */
+.tbl{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:12.5px}
+.tbl th{text-align:left;padding:7px 13px;color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px}
+.tbl td{padding:12px 13px;background:var(--card2);vertical-align:middle}
+.tbl tr td:first-child{border-radius:10px 0 0 10px}
+.tbl tr td:last-child{border-radius:0 10px 10px 0}
+.tbl tr:hover td{background:rgba(255,255,255,.04)}
+
+/* ── RIGHT PANEL ── */
+.rp-avatar{width:54px;height:54px;border-radius:14px;background:linear-gradient(135deg,var(--accent),#c2410c);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#000;margin:0 auto 10px;box-shadow:0 5px 16px var(--glow)}
+.period-pill{display:flex;align-items:center;gap:9px;background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px 11px;margin-bottom:7px}
+.pp-num{width:24px;height:24px;border-radius:7px;background:rgba(249,115,22,.15);color:var(--accent);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pp-sub{font-size:11.5px;font-weight:600;line-height:1.3}
+.pp-time{font-size:9.5px;color:var(--muted)}
+
+/* ── NOTICE BAR ── */
+.notice-bar{background:rgba(249,115,22,.07);border:1px solid rgba(249,115,22,.15);border-radius:12px;padding:9px 14px;margin-bottom:18px;font-size:12px;color:var(--sub);overflow:hidden;white-space:nowrap}
+
+/* ── DASHBOARD STAT CARDS ── */
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px;position:relative;overflow:hidden;transition:.2s}
+.stat-card::before{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;opacity:.12}
+.stat-card.c-green::before{background:var(--success)}
+.stat-card.c-red::before{background:var(--danger)}
+.stat-card.c-orange::before{background:var(--accent)}
+.stat-card.c-blue::before{background:var(--blue)}
+.stat-card.c-purple::before{background:var(--purple)}
+.stat-card.c-teal::before{background:var(--teal)}
+.stat-icon{font-size:22px;margin-bottom:8px}
+.stat-val{font-size:22px;font-weight:800;line-height:1}
+.stat-label{font-size:10.5px;color:var(--muted);margin-top:4px}
+.stat-trend{font-size:10.5px;margin-top:6px}
+
+/* ── ATTENDANCE CALENDAR ── */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px}
+.cal-day-label{text-align:center;font-size:10px;font-weight:700;color:var(--muted);padding:4px 0}
+.cal-cell{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;cursor:default;transition:.2s;position:relative}
+.cal-cell.present{background:rgba(34,197,94,.2);color:var(--success);border:1px solid rgba(34,197,94,.3)}
+.cal-cell.absent{background:rgba(239,68,68,.18);color:var(--danger);border:1px solid rgba(239,68,68,.25)}
+.cal-cell.od{background:rgba(59,130,246,.18);color:var(--blue);border:1px solid rgba(59,130,246,.25)}
+.cal-cell.holiday{background:rgba(255,255,255,.03);color:var(--muted)}
+.cal-cell.empty{background:transparent}
+.cal-legend{display:flex;gap:14px;margin-top:10px;flex-wrap:wrap}
+.cal-leg-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.cal-leg-dot{width:10px;height:10px;border-radius:3px}
+
+/* ── MARKS ── */
+.marks-card{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:10px;transition:.2s}
+.marks-card:hover{background:rgba(255,255,255,.03)}
+.marks-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.marks-sub{font-size:13.5px;font-weight:700;flex:1;min-width:160px}
+.marks-pill{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:5px 10px;text-align:center;min-width:54px}
+.marks-pill-label{font-size:9px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.marks-pill-val{font-size:14px;font-weight:800}
+.grade-badge{padding:4px 11px;border-radius:8px;font-size:12px;font-weight:800}
+
+/* ── HALL TICKET ── */
+.ht-box{background:#fff;color:#111;border-radius:16px;padding:28px;font-family:'Outfit',sans-serif;max-width:640px}
+.ht-header{text-align:center;border-bottom:2px solid #111;padding-bottom:14px;margin-bottom:18px}
+.ht-college{font-size:17px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.ht-sub{font-size:11px;color:#555;margin-top:3px}
+.ht-title{font-size:15px;font-weight:700;margin-top:10px;text-transform:uppercase;letter-spacing:.3px}
+.ht-details{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.ht-field{border:1px solid #ddd;border-radius:8px;padding:9px 12px}
+.ht-field-label{font-size:9.5px;color:#666;font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.ht-field-val{font-size:13.5px;font-weight:700;color:#111;margin-top:2px}
+.ht-exam-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:16px}
+.ht-exam-table th{background:#111;color:#fff;padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.ht-exam-table td{padding:9px 12px;border-bottom:1px solid #eee}
+.ht-exam-table tr:last-child td{border-bottom:none}
+.ht-footer{display:flex;justify-content:space-between;align-items:flex-end;border-top:1px dashed #ccc;padding-top:14px;margin-top:4px;font-size:11px;color:#555}
+.ht-sign-box{text-align:center}
+.ht-sign-line{width:120px;border-top:1px solid #111;margin:30px auto 4px}
+
+/* ── NOTIFICATIONS ── */
+.notif-item{display:flex;gap:12px;padding:14px 15px;background:var(--card2);border:1px solid var(--border);border-radius:13px;margin-bottom:8px;cursor:pointer;transition:.2s;position:relative}
+.notif-item.unread{border-color:rgba(249,115,22,.25);background:rgba(249,115,22,.05)}
+.notif-item.unread::before{content:'';position:absolute;top:50%;right:14px;transform:translateY(-50%);width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.notif-item:hover{background:rgba(255,255,255,.04)}
+.notif-icon-box{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ni-attendance{background:rgba(249,115,22,.12)}
+.ni-marks{background:rgba(59,130,246,.12)}
+.ni-od{background:rgba(139,92,246,.12)}
+.ni-event{background:rgba(34,197,94,.12)}
+.ni-exam{background:rgba(20,184,166,.12)}
+.notif-title{font-size:13px;font-weight:700;margin-bottom:3px}
+.notif-msg{font-size:12px;color:var(--sub);line-height:1.5}
+.notif-time{font-size:10.5px;color:var(--muted);margin-top:4px}
+
+/* ── PROFILE ── */
+.profile-hero{background:linear-gradient(135deg,rgba(249,115,22,.12),rgba(249,115,22,.04));border:1px solid rgba(249,115,22,.2);border-radius:18px;padding:24px;margin-bottom:16px;display:flex;align-items:center;gap:20px}
+.profile-avatar{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,var(--accent),#c2410c);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:#000;flex-shrink:0;box-shadow:0 6px 20px var(--glow)}
+.profile-meta h2{font-size:20px;font-weight:800}
+.profile-meta p{font-size:12px;color:var(--muted);margin-top:3px}
+.profile-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.pinfo-item{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px 15px}
+.pinfo-label{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.pinfo-val{font-size:13.5px;font-weight:600}
+.edit-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+
+/* ── STAFF: MARKS UPLOAD ── */
+.marks-upload-row{display:flex;align-items:center;gap:12px;padding:11px 15px;background:var(--card2);border:1px solid var(--border);border-radius:12px;margin-bottom:7px}
+.mu-name{font-size:13px;font-weight:700;min-width:140px}
+.mu-inp{width:70px;padding:6px 10px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:8px;font-family:var(--font);font-size:13px;text-align:center;outline:none}
+.mu-inp:focus{border-color:var(--accent)}
+
+/* ── STAFF: STUDENT PROFILES ── */
+.sp-card{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:16px;cursor:pointer;transition:.2s}
+.sp-card:hover{border-color:rgba(249,115,22,.25);background:rgba(249,115,22,.04)}
+.sp-avatar{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;color:#000;margin-bottom:10px}
+.sp-name{font-size:13.5px;font-weight:700;margin-bottom:3px}
+.sp-id{font-size:11px;color:var(--muted)}
+.sp-detail-box{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px;display:none}
+.sp-detail-box.open{display:block;animation:fadeUp .3s ease}
+
+/* ── STAFF: MANAGE MATERIALS ── */
+.mm-row{display:flex;align-items:center;gap:12px;padding:11px 15px;background:var(--card2);border:1px solid var(--border);border-radius:12px;margin-bottom:7px}
+.mm-icon{font-size:20px;flex-shrink:0}
+.mm-name{font-size:13px;font-weight:600;flex:1}
+.mm-code{font-size:10.5px;color:var(--muted)}
+.mm-type{font-size:10px;padding:2px 8px;border-radius:6px;font-weight:700}
+.t-pdf{background:rgba(239,68,68,.12);color:var(--danger)}
+.t-notes{background:rgba(249,115,22,.12);color:var(--accent)}
+.t-video{background:rgba(59,130,246,.12);color:var(--blue)}
+
+/* ── TIMETABLE ── */
+.tt-day-hdr{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;padding:12px 14px 5px;border-top:1px solid var(--border);margin-top:6px}
+.tt-day-hdr.is-today{color:var(--accent)}
+.tt-day-hdr:first-child{border-top:none;padding-top:0;margin-top:0}
+.tt-row{display:flex;gap:0;margin:3px 0}
+.tt-time{flex:0 0 90px;padding:10px 12px;background:var(--card2);border-radius:10px 0 0 10px;font-size:10.5px;font-weight:600;color:var(--muted);display:flex;align-items:center;border-right:1px solid var(--border)}
+.tt-cell{flex:1;padding:10px 13px;background:var(--card2);font-size:12px;border-right:1px solid var(--border)}
+.tt-cell:last-child{border-right:none;border-radius:0 10px 10px 0}
+.tt-cell.theory{background:rgba(99,102,241,.07)}
+.tt-cell.lab{background:rgba(34,197,94,.06)}
+.tt-cell.free{background:rgba(255,255,255,.02)}
+.tt-sub{font-weight:600;color:var(--text)}
+.tt-meta{font-size:10.5px;color:var(--muted);margin-top:2px}
+.tt-today .tt-time,.tt-today .tt-cell{background:rgba(249,115,22,.07)!important}
+.tt-today .tt-time{background:rgba(249,115,22,.14)!important;color:var(--accent)}
+.tt-now .tt-time,.tt-now .tt-cell{background:rgba(249,115,22,.18)!important;border-color:rgba(249,115,22,.3)!important}
+
+/* ── OD ── */
+.od-form-box{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px;margin-bottom:16px}
+.od-row{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card2);border:1px solid var(--border);border-radius:12px;margin-bottom:7px;flex-wrap:wrap}
+.od-info{flex:1;min-width:200px}
+.od-reason-txt{font-size:13px;font-weight:600}
+.od-meta-txt{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ── EVENTS ── */
+.event-card{display:flex;gap:13px;align-items:flex-start;padding:13px 15px;background:var(--card2);border:1px solid var(--border);border-radius:13px;margin-bottom:9px}
+.ev-date{text-align:center;min-width:50px;padding:7px 5px;border-radius:9px;background:rgba(249,115,22,.1);border:1px solid rgba(249,115,22,.2)}
+.ev-mo{font-size:8.5px;font-weight:700;text-transform:uppercase;color:var(--accent)}
+.ev-dy{font-size:17px;font-weight:800;color:var(--text);line-height:1.1}
+.ev-title{font-size:13.5px;font-weight:700;margin-bottom:3px}
+.ev-desc{font-size:11.5px;color:var(--sub);line-height:1.5}
+
+/* ── WALLET ── */
+.wallet-hero{background:linear-gradient(135deg,rgba(249,115,22,.15),rgba(249,115,22,.04));border:1px solid rgba(249,115,22,.22);border-radius:18px;padding:26px;text-align:center;margin-bottom:16px}
+.wallet-amt{font-size:46px;font-weight:800;color:var(--accent);line-height:1.1;margin:7px 0}
+.txn-row{display:flex;align-items:center;gap:11px;padding:10px 13px;background:var(--card2);border:1px solid var(--border);border-radius:11px;margin-bottom:6px}
+.txn-ic{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.txn-ic.cr{background:rgba(34,197,94,.12)}
+.txn-ic.db{background:rgba(239,68,68,.12)}
+.txn-cr{color:var(--success);font-size:13px;font-weight:700}
+.txn-db{color:var(--danger);font-size:13px;font-weight:700}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.menu-item{background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center}
+.mi-price{font-size:12.5px;font-weight:700;color:var(--accent)}
+
+/* ── ANN ── */
+.ann-item{padding:14px 16px;background:var(--card2);border-radius:13px;border:1px solid var(--border);border-left:3px solid var(--muted);margin-bottom:9px;cursor:pointer;transition:.2s}
+.ann-item.high{border-left-color:var(--accent)}
+.ann-item.medium{border-left-color:var(--blue)}
+.ann-item:hover{background:rgba(255,255,255,.03)}
+.ann-title{font-size:13.5px;font-weight:700}
+.ann-body{font-size:12px;color:var(--sub);line-height:1.6;display:none;margin-top:8px}
+.ann-body.open{display:block}
+
+/* ── ACHIEVEMENTS ── */
+.ach-row{display:flex;align-items:center;gap:13px;padding:11px 14px;background:var(--card2);border-radius:12px;border:1px solid var(--border);margin-bottom:7px}
+
+/* ── STAFF REPORT ── */
+.rep-stat{text-align:center;padding:16px;background:var(--card2);border:1px solid var(--border);border-radius:13px}
+.rep-val{font-size:28px;font-weight:800}
+.rep-lbl{font-size:10.5px;color:var(--muted);margin-top:3px}
+
+/* ── STAFF MARK ATT ── */
+.sa-row{display:flex;align-items:center;gap:13px;padding:11px 14px;background:var(--card2);border:1px solid var(--border);border-radius:12px;margin-bottom:7px}
+.sa-av{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#c2410c);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#000;flex-shrink:0}
+.att-btn{padding:5px 12px;border-radius:7px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-family:var(--font);font-size:11.5px;font-weight:700;cursor:pointer;transition:.2s}
+.att-btn.sel-P{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.28);color:var(--success)}
+.att-btn.sel-A{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.28);color:var(--danger)}
+.att-btn.sel-O{background:rgba(59,130,246,.14);border-color:rgba(59,130,246,.28);color:var(--blue)}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;right:24px;z-index:9999;background:#1a2235;border:1px solid var(--border);border-radius:13px;padding:12px 16px;font-size:12.5px;box-shadow:0 12px 30px rgba(0,0,0,.5);transform:translateY(70px);opacity:0;transition:.3s cubic-bezier(.16,1,.3,1);max-width:280px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.ok{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.08)}
+.toast.err{border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.08)}
+
+/* ── WHAT-IF ── */
+.calc-box{background:rgba(249,115,22,.06);border:1px solid rgba(249,115,22,.18);border-radius:13px;padding:14px}
+.calc-box input{width:70px;padding:5px 9px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:8px;font-family:var(--font);font-size:14px;text-align:center;outline:none}
+
+/* ── MAT CARDS ── */
+.mat-card{background:var(--card2);border-radius:15px;border:1px solid var(--border);overflow:hidden;margin-bottom:12px}
+.mat-hdr{padding:14px 17px;display:flex;align-items:center;gap:11px;cursor:pointer;transition:.2s}
+.mat-hdr:hover{background:rgba(255,255,255,.03)}
+.mat-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.mat-chev{margin-left:auto;color:var(--muted);transition:transform .25s;font-size:12px}
+.mat-card.open .mat-chev{transform:rotate(180deg)}
+.mat-body{display:none;border-top:1px solid var(--border)}
+.mat-card.open .mat-body{display:block}
+.mat-row{display:flex;align-items:center;gap:11px;padding:11px 17px;border-bottom:1px solid var(--border);transition:.15s}
+.mat-row:last-child{border-bottom:none}
+.mat-row:hover{background:rgba(255,255,255,.03)}
+.mat-tbadge{font-size:9.5px;padding:2px 7px;border-radius:6px;font-weight:700;flex-shrink:0}
+.mat-link{margin-left:auto;font-size:11.5px;color:var(--accent);text-decoration:none;font-weight:700}
+.mat-size{font-size:10.5px;color:var(--muted);margin-right:8px}
+
+/* ── DIVIDER ── */
+.divider{height:1px;background:var(--border);margin:16px 0}
+
+/* ── STAFF EXTRAS ── */
+:root.dark,body.dark-mode{--bg:#07090f;--panel:#0d1117;--card:#131923;--card2:#171f2e;--border:rgba(255,255,255,.07);--text:#f1f5f9;--muted:#64748b;--sub:#94a3b8}
+body.dark-mode .topbar,body.dark-mode .sidebar{background:var(--panel)}
+.inp:focus,.search-inp:focus{transform:scale(1.02);transition:transform .2s ease,border-color .2s}
+.fb-form-card{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:10px}
+.star-rating{display:flex;gap:5px;font-size:24px;cursor:pointer}
+.star-rating .star{color:rgba(255,255,255,.15);transition:.15s}
+.star-rating .star.active{color:#f59e0b}
+.comp-card{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:9px}
+@media(max-width:860px){.sidebar{display:none}.right-panel{display:none!important}.mobile-nav-staff{display:block}}
+.mobile-nav-staff{display:none;position:fixed;bottom:0;left:0;right:0;z-index:800;background:var(--panel);border-top:1px solid var(--border);padding:8px 0 12px}
+</style>
+</head>
+<body>
+
+<!-- ════════ SIDEBAR ════════ -->
+<div class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-mark">M</div>
+    <div>
+      <div class="sb-title">MCET <span>Hub</span></div>
+      <div class="sb-sub" id="sbSub">Loading…</div>
+    </div>
+  </div>
+
+  <div class="sb-nav">
+    <!-- STAFF NAV -->
+    <div id="staffNav" style="display:none">
+      <div class="sb-label">Attendance</div>
+      <button class="nav-btn active" onclick="go('st-mark',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Mark Attendance</button>
+      <button class="nav-btn" onclick="go('st-report',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Class Report</button>
+      <button class="nav-btn" onclick="go('st-od',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>OD Approvals</button>
+
+      <div class="sb-label">Academics</div>
+      <button class="nav-btn" onclick="go('st-marks',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>Upload Marks</button>
+      <button class="nav-btn" onclick="go('st-materials',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>Manage Materials</button>
+
+      <div class="sb-label">Students</div>
+      <button class="nav-btn" onclick="go('st-students',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Student Profiles</button>
+
+      <div class="sb-label">Schedule</div>
+      <button class="nav-btn" onclick="go('st-timetable',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>My Timetable</button>
+
+      <div class="sb-label">Broadcast</div>
+      <button class="nav-btn" onclick="go('st-announce',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>Post Announcement</button>
+      <div class="sb-label">Other</div>
+      <button class="nav-btn" onclick="go('st-feedback',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>Student Feedback</button>
+      <button class="nav-btn" onclick="go('st-complaints',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>Complaints View</button>
+      <button class="nav-btn" onclick="go('st-analytics',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Class Analytics</button>
+      <button class="nav-btn" onclick="go('st-lostfound',this)"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>Lost &amp; Found</button>
+    </div>
+  </div>
+
+  <div class="sb-bottom">
+    <button class="btn-logout" onclick="logout()"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Sign Out</button>
+  </div>
+</div>
+
+<!-- ════════ MAIN ════════ -->
+<div class="main-wrap">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h3 id="topTitle">Dashboard</h3>
+      <p id="topDate"></p>
+    </div>
+    <div class="topbar-right">
+      <button id="themeToggle" onclick="toggleTheme()" style="background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);padding:6px 11px;border-radius:20px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:5px"><svg id="themeIconSun" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><svg id="themeIconMoon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span id="themeLabel" style="font-size:11px">Dark</span></button>
+      <span class="topbar-time" id="topClock"></span>
+      <div class="notif-bell" onclick="toast('No new notifications','ok')" title="Notifications">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="notif-dot" id="notifDot" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ══════════ STAFF SECTIONS ══════════ -->
+
+    <!-- STAFF: MARK ATTENDANCE -->
+    <div id="st-mark" class="section active">
+      <h1 class="page-title">Mark Attendance</h1>
+      <p class="page-sub">Select subject and period, then mark each student</p>
+      <div class="card mt">
+        <div class="frow3">
+          <div class="fgrp"><label class="inp-label">Subject</label>
+            <select class="inp" id="staff-sub">
+              <!-- Dynamically populated in init -->
+            </select></div>
+          <div class="fgrp"><label class="inp-label">Period</label>
+            <select class="inp" id="staff-period"><option>P1</option><option>P2</option><option>P3</option><option>P4</option><option>P5</option><option>P6</option><option>P7</option></select></div>
+          <div class="fgrp"><label class="inp-label">Date</label><input type="date" class="inp" id="staff-date"/></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-s" onclick="markAll('P')">✓ All Present</button>
+          <button class="btn btn-d" onclick="markAll('A')">✗ All Absent</button>
+        </div>
+      </div>
+      <div id="staffStudentRows" class="mt"></div>
+      <div class="mt"><button class="btn btn-p" onclick="submitStaffAtt()">Submit Attendance →</button></div>
+    </div>
+
+    <!-- STAFF: CLASS REPORT -->
+    <div id="st-report" class="section">
+      <h1 class="page-title">Class Attendance Report</h1>
+      <p class="page-sub">Class-wide attendance statistics and eligibility overview</p>
+      <div class="grid-4 mt" id="reportStats"></div>
+      <div class="card mt">
+        <div class="card-label" style="margin-bottom:12px">Student-wise Summary</div>
+        <table class="tbl"><thead><tr><th>Student</th><th>ID</th><th>Present</th><th>Total</th><th>%</th><th>Status</th></tr></thead>
+        <tbody id="reportTable"></tbody></table>
+      </div>
+    </div>
+
+    <!-- STAFF: OD APPROVALS -->
+    <div id="st-od" class="section">
+      <h1 class="page-title">OD Approvals</h1>
+      <p class="page-sub">Review and act on pending student requests</p>
+      <div id="staffOdList" class="mt"></div>
+    </div>
+
+    <!-- STAFF: UPLOAD MARKS -->
+    <div id="st-marks" class="section">
+      <h1 class="page-title">Upload Marks & Grades</h1>
+      <p class="page-sub">Enter assessment scores for each student — fields are editable</p>
+      <div class="card mt">
+        <div class="frow">
+          <div class="fgrp"><label class="inp-label">Subject</label>
+            <select class="inp" id="mu-sub" onchange="buildMuRows()">
+              <option value="23ITT201">Data Structures (23ITT201)</option>
+              <option value="23EEI201">Digital System Design (23EEI201)</option>
+              <option value="23MAI203">Calculus &amp; Transforms (23MAI203)</option>
+              <option value="23ESL201">Professional Skills (23ESL201)</option>
+              <option value="23ENI201">Communication Skills II (23ENI201)</option>
+              <option value="23ITL201">DS Lab (23ITL201)</option>
+              <option value="23EEL201">DSD Lab (23EEL201)</option>
+            </select></div>
+          <div class="fgrp"><label class="inp-label">Assessment Type</label>
+            <select class="inp" id="mu-type" onchange="buildMuRows()">
+              <option value="ia1">IA 1 — Internal Assessment 1 (Max 50)</option>
+              <option value="ia2">IA 2 — Internal Assessment 2 (Max 50)</option>
+              <option value="model">Model Exam (Max 100)</option>
+              <option value="assignment">Assignment (Max 10)</option>
+              <option value="lab">Lab Record (Max 50)</option>
+            </select></div>
+        </div>
+        <div style="padding:9px 12px;background:rgba(249,115,22,.07);border:1px solid rgba(249,115,22,.2);border-radius:10px;font-size:12px;color:var(--sub);margin-top:4px">
+          💡 <strong>How to use:</strong> Current marks are shown in orange. Type a new value in the input box to update. Leave blank to keep existing mark.
+        </div>
+      </div>
+      <div id="muRows" class="mt"></div>
+      <div class="mt" style="display:flex;gap:10px;align-items:center">
+        <button class="btn btn-p" onclick="submitMarks()">💾 Save All Marks →</button>
+        <span id="marksSaveStatus" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+    </div>
+
+    <!-- STAFF: STUDENT PROFILES -->
+    <div id="st-students" class="section">
+      <h1 class="page-title">Student Profiles</h1>
+      <p class="page-sub">View detailed profiles and academic records</p>
+      <div class="grid-3 mt" id="studentProfileGrid"></div>
+      <div id="studentProfileDetail" class="mt"></div>
+    </div>
+
+    <!-- STAFF: MANAGE MATERIALS -->
+    <div id="st-materials" class="section">
+      <h1 class="page-title">Manage Study Materials</h1>
+      <p class="page-sub">Upload, edit or remove learning resources</p>
+      <div class="card mt">
+        <div style="font-size:13.5px;font-weight:700;margin-bottom:13px">➕ Add New Resource</div>
+        <div class="frow">
+          <div class="fgrp"><label class="inp-label">Subject</label>
+            <select class="inp" id="mm-sub">
+              <option value="CS301">CS301 – Data Structures</option><option value="EC302">EC302 – Dig. System Design</option>
+              <option value="MA303">MA303 – Calculus &amp; Transforms</option><option value="PS301">PS301 – Professional Skills</option>
+              <option value="CS305">CS305 – Communication Skills</option>
+            </select></div>
+          <div class="fgrp"><label class="inp-label">Type</label>
+            <select class="inp" id="mm-type"><option>PDF</option><option>Notes</option><option>Video</option></select></div>
+        </div>
+        <div class="fgrp"><label class="inp-label">Title</label><input class="inp" id="mm-title" placeholder="e.g. Unit 4 – Sorting Algorithms"/></div>
+        <div class="fgrp"><label class="inp-label">File / Link</label><input class="inp" id="mm-link" placeholder="Paste URL or upload link"/></div>
+        <button class="btn btn-p" onclick="addMaterial()">Add Resource →</button>
+      </div>
+      <div class="card mt">
+        <div class="card-label" style="margin-bottom:12px">All Resources</div>
+        <div id="mmList"></div>
+      </div>
+    </div>
+
+    <!-- STAFF: MY TIMETABLE -->
+    <div id="st-timetable" class="section">
+      <h1 class="page-title">My Teaching Schedule</h1>
+      <p class="page-sub">Your weekly class assignments</p>
+      <div class="card mt">
+        <div class="card-label" style="margin-bottom:6px">Today — <span id="stTtTodayLabel" style="color:var(--accent)"></span></div>
+        <div id="stTtToday"></div>
+      </div>
+      <div class="card mt">
+        <div class="card-label" style="margin-bottom:6px">Full Week</div>
+        <div id="stTtFull"></div>
+      </div>
+    </div>
+
+    <!-- STAFF: POST ANNOUNCEMENT -->
+    <div id="st-announce" class="section">
+      <h1 class="page-title">Post Announcement</h1>
+      <p class="page-sub">Broadcast a notice to all students</p>
+      <div class="card mt">
+        <div class="fgrp"><label class="inp-label">Title</label><input type="text" class="inp" id="ann-title" placeholder="e.g. Lab test rescheduled"/></div>
+        <div class="frow">
+          <div class="fgrp"><label class="inp-label">Category</label>
+            <select class="inp" id="ann-cat"><option>Academic</option><option>Exam</option><option>Event</option><option>Admin</option></select></div>
+          <div class="fgrp"><label class="inp-label">Priority</label>
+            <select class="inp" id="ann-prio"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+        </div>
+        <div class="fgrp"><label class="inp-label">Content</label><textarea class="inp" id="ann-content" rows="4" style="resize:vertical" placeholder="Write the full announcement…"></textarea></div>
+        <button class="btn btn-p" onclick="postAnnouncement()">Broadcast →</button>
+      </div>
+      <div class="card mt"><div class="card-label" style="margin-bottom:11px">Your Posted Announcements</div><div id="staffAnnList"></div></div>
+    </div>
+
+  
+    <!-- STAFF: FEEDBACK FORM -->
+    <div id="st-feedback" class="section">
+      <h1 class="page-title">Student Semester Feedback</h1>
+      <p class="page-sub">Provide end-of-semester evaluation for each student</p>
+      <div class="card mt">
+        <div style="font-size:14px;font-weight:700;margin-bottom:16px">📋 Submit Feedback</div>
+        <div class="frow">
+          <div class="fgrp"><label class="inp-label">Student</label>
+            <select class="inp" id="fb-student">
+              <option value="">— Select Student —</option>
+            </select></div>
+          <div class="fgrp"><label class="inp-label">Subject</label>
+            <select class="inp" id="fb-subject">
+              <option>Data Structures</option><option>Digital System Design</option>
+              <option>Calculus & Transforms</option><option>Professional Skills</option><option>Communication Skills</option>
+            </select></div>
+        </div>
+        <div class="grid-4 mt" style="gap:10px;margin-bottom:16px">
+          <div class="fb-form-card">
+            <div class="card-label" style="margin-bottom:8px">Academic Performance</div>
+            <div class="star-rating" id="fb-academic-stars">
+              <span class="star" onclick="setRating('academic',1)">★</span><span class="star" onclick="setRating('academic',2)">★</span>
+              <span class="star" onclick="setRating('academic',3)">★</span><span class="star" onclick="setRating('academic',4)">★</span>
+              <span class="star" onclick="setRating('academic',5)">★</span>
+            </div>
+          </div>
+          <div class="fb-form-card">
+            <div class="card-label" style="margin-bottom:8px">Behavior</div>
+            <div class="star-rating" id="fb-behavior-stars">
+              <span class="star" onclick="setRating('behavior',1)">★</span><span class="star" onclick="setRating('behavior',2)">★</span>
+              <span class="star" onclick="setRating('behavior',3)">★</span><span class="star" onclick="setRating('behavior',4)">★</span>
+              <span class="star" onclick="setRating('behavior',5)">★</span>
+            </div>
+          </div>
+          <div class="fb-form-card">
+            <div class="card-label" style="margin-bottom:8px">Participation</div>
+            <div class="star-rating" id="fb-participation-stars">
+              <span class="star" onclick="setRating('participation',1)">★</span><span class="star" onclick="setRating('participation',2)">★</span>
+              <span class="star" onclick="setRating('participation',3)">★</span><span class="star" onclick="setRating('participation',4)">★</span>
+              <span class="star" onclick="setRating('participation',5)">★</span>
+            </div>
+          </div>
+          <div class="fb-form-card">
+            <div class="card-label" style="margin-bottom:8px">Punctuality</div>
+            <div class="star-rating" id="fb-punctuality-stars">
+              <span class="star" onclick="setRating('punctuality',1)">★</span><span class="star" onclick="setRating('punctuality',2)">★</span>
+              <span class="star" onclick="setRating('punctuality',3)">★</span><span class="star" onclick="setRating('punctuality',4)">★</span>
+              <span class="star" onclick="setRating('punctuality',5)">★</span>
+            </div>
+          </div>
+        </div>
+        <div class="fgrp"><label class="inp-label">Detailed Remarks</label>
+          <textarea class="inp" id="fb-remarks" rows="4" style="resize:vertical" placeholder="Write constructive feedback about the student's performance, strengths, and areas for improvement…"></textarea></div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;color:var(--sub)">
+            <input type="checkbox" id="fb-visible" checked style="width:15px;height:15px;accent-color:var(--accent)"/>
+            <span>Make visible to student</span>
+          </label>
+        </div>
+        <button class="btn btn-p" onclick="submitFeedback()">Submit Feedback →</button>
+      </div>
+      <div class="card mt">
+        <div class="card-label" style="margin-bottom:12px">Submitted Feedback</div>
+        <div id="staffFeedbackList"></div>
+      </div>
+    </div>
+
+    <!-- STAFF: COMPLAINTS VIEW -->
+    <div id="st-complaints" class="section">
+      <h1 class="page-title">Student Complaints</h1>
+      <p class="page-sub">Review and respond to student complaints assigned to you</p>
+      <div id="staffComplaintList" class="mt"></div>
+    </div>
+
+
+    <!-- STAFF: CLASS ANALYTICS -->
+    <div id="st-analytics" class="section">
+      <h1 class="page-title">Class Analytics</h1>
+      <p class="page-sub">Comprehensive class-wide performance overview</p>
+      <div class="grid-4 mt" id="analyticsStats"></div>
+      <div class="grid-2 mt">
+        <div>
+          <div class="card mt">
+            <div class="card-label" style="margin-bottom:13px">Subject-wise Avg Attendance</div>
+            <div id="analyticsSubjAtt"></div>
+          </div>
+          <div class="card mt">
+            <div class="card-label" style="margin-bottom:13px">Student Attendance Ranking</div>
+            <div id="analyticsRanking"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card mt">
+            <div class="card-label" style="margin-bottom:13px">Subject-wise Avg Marks (IA)</div>
+            <div id="analyticsMarks"></div>
+          </div>
+          <div class="card mt">
+            <div class="card-label" style="margin-bottom:13px">Grade Distribution</div>
+            <div id="analyticsGrades"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAFF: LOST & FOUND VIEW -->
+    <div id="st-lostfound" class="section">
+      <h1 class="page-title">Lost &amp; Found</h1>
+      <p class="page-sub">All campus lost and found reports</p>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="btn btn-g lf-filter active" style="padding:6px 13px;font-size:11.5px" onclick="staffFilterLF('all',this)">All</button>
+        <button class="btn btn-g lf-filter" style="padding:6px 13px;font-size:11.5px" onclick="staffFilterLF('lost',this)">Lost</button>
+        <button class="btn btn-g lf-filter" style="padding:6px 13px;font-size:11.5px" onclick="staffFilterLF('found',this)">Found</button>
+        <button class="btn btn-g lf-filter" style="padding:6px 13px;font-size:11.5px" onclick="staffFilterLF('open',this)">Open Only</button>
+      </div>
+      <div id="staffLFList" class="mt"></div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main-wrap -->
+
+<!-- ════════ RIGHT PANEL ════════ -->
+<div class="right-panel">
+  <div class="card" style="text-align:center;padding:22px 14px;margin-bottom:14px;position:relative">
+    <label for="rpPicUpload" style="cursor:pointer" title="Upload Profile Photo">
+      <div class="rp-avatar" id="rpAvatar" style="overflow:hidden;background-size:cover;background-position:center;border:2px solid var(--accent)">?</div>
+      <div style="font-size:10px;text-align:center;color:var(--muted);margin-top:-8px;margin-bottom:8px">📷 Change</div>
+    </label>
+    <input type="file" id="rpPicUpload" accept="image/*" style="display:none" onchange="uploadProfilePic(event)">
+    <div style="font-size:15px;font-weight:700" id="rpName">—</div>
+    <div style="font-size:10.5px;color:var(--muted);margin-top:2px" id="rpSub">—</div>
+    <div style="margin-top:9px" id="rpBadge"></div>
+  </div>
+  <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:8px">Today's Periods</div>
+  <div id="rpTodayTT"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ─────────────────────────────────────────────────
+let CUR = {role:'', id:'', name:'', wallet:0, attData:null, marksData:null, notifData:[]};
+let calOffset = 0;
+
+// ─── Init ──────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const role = localStorage.getItem('userRole');
+  const name = localStorage.getItem('userName');
+  const id   = localStorage.getItem('userId');
+  if (!role || !name || !id) { window.location.href = 'login.html'; return; }
+  if (role !== 'staff') { window.location.href = 'login.html'; return; }
+  CUR = { role, name, id, wallet:0, attData:null, marksData:null, notifData:[] };
+
+  const user = findUser(id);
+  
+  // Define class students
+  if (!MCET_DATA.classStudents) {
+    MCET_DATA.classStudents = MCET_DATA.users.filter(u=>u.role==='student').map(u=>u.id);
+  }
+
+  // Clock
+  updateClock(); setInterval(updateClock, 1000);
+  document.getElementById('topDate').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  // Right panel
+  // Avatar init
+  const savedPic = localStorage.getItem('profile_pic_' + id);
+  if (savedPic) {
+    document.getElementById('rpAvatar').innerHTML = '';
+    document.getElementById('rpAvatar').style.backgroundImage = `url(${savedPic})`;
+  } else {
+    document.getElementById('rpAvatar').textContent = name[0].toUpperCase();
+  }
+  document.getElementById('rpName').textContent = name;
+
+  if (role === 'student') {
+    window.location.href = 'login.html'; return;
+  } else {
+    const u = findUser(id);
+    document.getElementById('rpSub').textContent = `${id} · ${u?.designation||'Faculty'}`;
+    document.getElementById('rpBadge').innerHTML = `<span class="badge bp">Staff</span>`;
+    document.getElementById('sbSub').textContent = u?.subject || 'Faculty';
+    document.getElementById('staffNav').style.display = 'block';
+    if (id === 'HOD001') {
+      document.getElementById('staffNav').innerHTML += `<div class="sb-label">System Admin</div><button class="nav-btn" onclick="window.location.href='admin.html'"><span class="nicon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Manage Users / System</button>`;
+    }
+    document.getElementById('notifDot').style.display = 'none';
+    document.getElementById('staff-date').value = new Date().toISOString().split('T')[0];
+    // Filter Attendance Subjects based on access
+  const curUser = findUser(id);
+  const isHOD = curUser?.designation?.includes('HOD') || curUser?.name?.includes('Saravanakumar');
+  const isCC = curUser?.isClassCoordinator || curUser?.name?.includes('Johnson');
+  const subjSelect = document.getElementById('staff-sub');
+  
+  if (subjSelect) {
+    subjSelect.innerHTML = '';
+    MCET_DATA.subjects.forEach(sub => {
+      // HOD and CC see everything. Subject Staff sees only their assigned subject.
+      if (isHOD || isCC || sub.staffId === id) {
+        subjSelect.innerHTML += `<option value="${sub.code}">${sub.name} (${sub.code})</option>`;
+      }
+    });
+    if (subjSelect.options.length === 0) {
+      subjSelect.innerHTML = `<option value="">No subjects assigned</option>`;
+      subjSelect.disabled = true;
+    }
+  }
+
+  // Load attendance module
+  buildStaffAtt();
+  buildClassReport(); buildMuRows();
+    buildStudentProfileGrid(); buildMmList();
+    buildStaffTimetable();
+    // Populate feedback student dropdown
+    const fbSel = document.getElementById('fb-student');
+    if(fbSel) {
+      getClassStudents().forEach(s=>{
+        const opt = document.createElement('option');
+        opt.value = s.id; opt.textContent = s.name;
+        fbSel.appendChild(opt);
+      });
+    }
+    go('st-mark', document.querySelector('#staffNav .nav-btn'));
+  }
+});
+
+const ord = n => ['th','st','nd','rd'][n>3?0:n]||'th';
+function updateClock(){ 
+  const now = new Date();
+  const opts = { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+  document.getElementById('topClock').textContent = now.toLocaleString('en-IN', opts);
+}
+function findUser(id){ return MCET_DATA.users.find(u=>u.id===id) || (JSON.parse(localStorage.getItem('mcet_extra_users')||'[]')).find(u=>u.id===id); }
+
+// ─── Theme — api.js MCET_Theme ─────────────────────────────
+(function(){ if(window.MCET_Theme) window.MCET_Theme.load(); })();
+
+// ─── Navigation ────────────────────────────────────────────
+const secTitles = {
+  'st-mark':'Mark Attendance','st-report':'Class Report','st-od':'OD Approvals',
+  'st-marks':'Upload Marks','st-students':'Student Profiles','st-materials':'Manage Materials',
+  'st-timetable':'My Timetable','st-announce':'Post Announcement',
+  'st-feedback':'Student Feedback','st-complaints':'Complaints View',
+  'st-analytics':'Class Analytics','st-lostfound':'Lost & Found',
+};
+function go(id, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  document.getElementById('topTitle').textContent = secTitles[id]||id;
+  if(id==='st-od')        buildStaffOD();
+  if(id==='st-announce')  buildStaffAnnList();
+  if(id==='st-feedback')  buildStaffFeedback();
+  if(id==='st-complaints')buildStaffComplaints();
+  if(id==='st-analytics') buildStaffAnalytics();
+  if(id==='st-lostfound') buildStaffLF();
+  if(id==='st-report')    buildStaffReport();
+  if(id==='st-students')  buildStudentProfileGrid();
+  if(id==='st-marks')     buildMuRows();
+}
+
+// ─── RIGHT PANEL TODAY TT ──────────────────────────────────
+function todayName(){return ['SUN','MON','TUE','WED','THU','FRI','SAT'][new Date().getDay()];}
+
+function buildRightPanelTT(){
+  const day=todayName();
+  const staffTT=(MCET_DATA.timetable.staff||{})[CUR.id]||{};
+  const p=staffTT[day]||[];
+  const el=document.getElementById('rpTodayTT');
+  if(!p.length){el.innerHTML='<p style="font-size:11.5px;color:var(--muted)">No classes today</p>';return;}
+  el.innerHTML=p.map((px,i)=>`
+    <div class="period-pill">
+      <div class="pp-num">P${px.p||i+1}</div>
+      <div><div class="pp-sub">${(px.sub||px.subject||'').length>22?(px.sub||px.subject).slice(0,22)+'…':(px.sub||px.subject||'')}</div><div class="pp-time">${px.t||px.time||''} · ${px.class||px.cls||''}</div></div>
+    </div>`).join('');
+}
+
+// ─── STAFF: MARK ATTENDANCE ────────────────────────────────
+function getClassStudents(){
+  return MCET_DATA.users.filter(u=>u.role==='student');
+}
+
+function getApprovedODs(date, subjectCode) {
+  const allODs = [...(MCET_DATA.odRequests||[]), ...JSON.parse(localStorage.getItem('mcet_od_requests_v2')||'[]')];
+  return allODs.filter(od => od.coordinatorStatus==='Approved' && od.dates && od.dates.includes(date) && (od.subjects.includes('All') || od.subjects.some(s=>s.toLowerCase().includes(subjectCode.toLowerCase())))).map(od=>od.studentId);
+}
+
+function buildStaffMarkList(){
+  const date = document.getElementById('staff-date').value || new Date().toISOString().split('T')[0];
+  const subCode = document.getElementById('staff-sub').value;
+  const students = getClassStudents();
+  const approvedODs = getApprovedODs(date, subCode);
+  const notOD = students.filter(s=>!approvedODs.includes(s.id));
+  
+  document.getElementById('staffStudentRows').innerHTML = `
+    ${approvedODs.length ? '<div style="padding:9px 14px;background:rgba(59,130,246,.07);border:1px solid rgba(59,130,246,.18);border-radius:10px;margin-bottom:10px;font-size:12px;color:var(--blue)">ℹ️ ' + approvedODs.length + ' student(s) have approved OD for today and will be automatically marked as OD.</div>' : ''}
+    ${notOD.map(s=>`<div class="sa-row" id="sar-${s.id}">
+      <div class="sa-av">${s.name[0]}</div>
+      <div style="flex:1"><div style="font-size:12.5px;font-weight:700">${s.name}</div><div style="font-size:10.5px;color:var(--muted)">${s.id}</div></div>
+      <div style="display:flex;gap:6px">
+        <button class="att-btn sel-P" onclick="setAtt('${s.id}','P')">P</button>
+        <button class="att-btn" onclick="setAtt('${s.id}','A')">A</button>
+        <button class="att-btn" onclick="setAtt('${s.id}','OD')">OD</button>
+      </div>
+    </div>`).join('')}`;
+  notOD.forEach(s=>setAtt(s.id,'P'));
+}
+function setAtt(sid,val){
+  const row=document.getElementById('sar-'+sid); if(!row) return;
+  row.querySelectorAll('.att-btn').forEach(b=>{
+    b.classList.remove('sel-P','sel-A','sel-OD');
+    if((val==='P'&&b.textContent==='P')||(val==='A'&&b.textContent==='A')||(val==='OD'&&b.textContent==='OD')) b.classList.add('sel-'+val);
+  });
+  row.dataset.status=val;
+}
+function markAll(val){getClassStudents().forEach(s=>setAtt(s.id,val));}
+function submitStaffAtt(){
+  const sub=document.getElementById('staff-sub').value;
+  const per=document.getElementById('staff-period').value;
+  const date=document.getElementById('staff-date').value;
+  const students = getClassStudents();
+  const rows=students.map(s=>({sid:s.id,name:s.name,status:document.getElementById('sar-'+s.id)?.dataset.status||'P'}));
+  const saved=JSON.parse(localStorage.getItem('mcet_att_records')||'[]');
+  saved.push({sub,per,date,rows,by:CUR.name,at:new Date().toLocaleString()});
+  localStorage.setItem('mcet_att_records',JSON.stringify(saved));
+  const presentCount = rows.filter(r=>r.status==='P').length;
+  const absentCount = rows.filter(r=>r.status==='A').length;
+  const odCount = rows.filter(r=>r.status==='OD').length;
+  toast(`Attendance saved — ${sub} ${per} on ${date}. P:${presentCount} A:${absentCount} OD:${odCount}`,'ok');
+}
+
+// ─── STAFF ACTION LOGGER ────────────────────────────────────
+function logStaffAction(text){
+  const log = JSON.parse(localStorage.getItem('mcet_staff_log')||'[]');
+  log.unshift({text, by:CUR.name, at:new Date().toLocaleString()});
+  localStorage.setItem('mcet_staff_log', JSON.stringify(log.slice(0,50)));
+}
+
+// ─── STAFF: REPORT ─────────────────────────────────────────
+function buildStaffReport(){
+  const students = getClassStudents();
+  const rows=students.map(s=>{
+    const sid = s.id;
+    const att=MCET_DATA.attendance[sid];
+    if(!att) return {name:s.name,sid,pre:0,tot:0,pct:0};
+    const pre=att.subjects.reduce((a,x)=>a+x.present,0);
+    const tot=att.subjects.reduce((a,x)=>a+x.total,0);
+    const pct=tot?Math.round(pre/tot*100):0;
+    return {name:s.name,sid,pre,tot,pct};
+  }).filter(Boolean);
+  const elig=rows.filter(r=>r.pct>=75).length;
+  const blow=rows.filter(r=>r.pct<75).length;
+  const totP=rows.reduce((a,r)=>a+r.pre,0);
+  document.getElementById('reportStats').innerHTML=`
+    <div class="rep-stat"><div class="rep-val" style="color:var(--success)">${elig}</div><div class="rep-lbl">Eligible (≥75%)</div></div>
+    <div class="rep-stat"><div class="rep-val" style="color:var(--danger)">${blow}</div><div class="rep-lbl">Below 75%</div></div>
+    <div class="rep-stat"><div class="rep-val" style="color:var(--blue)">${totP}</div><div class="rep-lbl">Total Present Hrs</div></div>
+    <div class="rep-stat"><div class="rep-val">${rows.length}</div><div class="rep-lbl">Total Students</div></div>`;
+  document.getElementById('reportTable').innerHTML=rows.map(r=>`<tr>
+    <td>${r.name}</td><td style="color:var(--muted)">${r.sid}</td>
+    <td style="color:var(--success)">${r.pre}</td><td>${r.tot}</td>
+    <td><strong style="color:${r.pct>=75?'var(--success)':'var(--danger)'}">${r.pct}%</strong></td>
+    <td><span class="badge ${r.pct>=75?'bg':'br'}">${r.pct>=75?'Eligible':'Low'}</span></td>
+  </tr>`).join('');
+}
+
+// ─── STAFF: OD APPROVALS ───────────────────────────────────
+function buildStaffOD(){
+  const staffUser = findUser(CUR.id);
+  const isMentor = staffUser?.isMentor;
+  const isCC = staffUser?.isClassCoordinator;
+  const mentorStudents = staffUser?.mentorStudents||[];
+  
+  const saved = JSON.parse(localStorage.getItem('mcet_od_requests_v2')||'[]');
+  const builtIn = MCET_DATA.odRequests||[];
+  const all = [...builtIn, ...saved];
+  
+  // Filter by role
+  let visible = all;
+  if (!isCC && isMentor) {
+    visible = all.filter(r => mentorStudents.includes(r.studentId));
+  } else if (!isCC && !isMentor) {
+    visible = all.filter(r => mentorStudents.includes(r.studentId));
+  }
+  
+  const el=document.getElementById('staffOdList');
+  if(!visible.length){el.innerHTML='<p style="color:var(--muted);font-size:12.5px">No OD/Leave requests pending for your review.</p>';return;}
+  
+  el.innerHTML = visible.map(r=>{
+    const canApproveMentor = isMentor && mentorStudents.includes(r.studentId) && r.mentorStatus==='Pending';
+    const canApproveCC = isCC && r.mentorStatus==='Approved' && r.coordinatorStatus==='Pending';
+    const canAct = canApproveMentor || canApproveCC;
+    const step = isCC ? 'Coordinator' : 'Mentor';
+    const currentStatus = isCC ? r.coordinatorStatus : r.mentorStatus;
+    
+    return `<div class="od-row" style="border:1px solid ${r.coordinatorStatus==='Approved'?'rgba(34,197,94,.2)':r.coordinatorStatus==='Rejected'?'rgba(239,68,68,.2)':'var(--border)'}">
+      <div class="od-info">
+        <div class="od-reason-txt">${r.studentName} — <span class="badge ${r.type==='OD'?'bb':'bo'}">${r.type}</span></div>
+        <div class="od-meta-txt">Dates: ${(r.dates||[r.date||'—']).join(', ')} · ${r.reason}</div>
+        <div style="font-size:10.5px;margin-top:5px;display:flex;gap:7px;flex-wrap:wrap">
+          <span style="color:var(--muted)">Mentor: <strong style="color:${r.mentorStatus==='Approved'?'var(--success)':'var(--accent)'}">${r.mentorStatus}</strong></span>
+          <span style="color:var(--muted)">Coordinator: <strong style="color:${r.coordinatorStatus==='Approved'?'var(--success)':r.coordinatorStatus==='Rejected'?'var(--danger)':'var(--accent)'}">${r.coordinatorStatus}</strong></span>
+        </div>
+      </div>
+      ${canAct?`
+        <button class="btn btn-s" style="font-size:11px;padding:5px 11px" onclick="actODv2('${r.id}','Approved','${step}')">✓ Approve</button>
+        <button class="btn btn-d" style="font-size:11px;padding:5px 11px" onclick="actODv2('${r.id}','Rejected','${step}')">✗ Reject</button>
+      `:canApproveMentor===false&&canApproveCC===false?`<span class="badge ${r.coordinatorStatus==='Approved'?'bg':r.coordinatorStatus==='Rejected'?'br':'bo'}">${r.coordinatorStatus}</span>`:''}
+    </div>`;
+  }).join('');
+}
+
+function actODv2(id, status, step){
+  const saved = JSON.parse(localStorage.getItem('mcet_od_requests_v2')||'[]');
+  // Try built-in first
+  const builtIn = MCET_DATA.odRequests||[];
+  const builtR = builtIn.find(x=>x.id===id);
+  const savedR = saved.find(x=>x.id===id);
+  const r = builtR||savedR;
+  if (!r) return;
+  
+  if (step==='Mentor') r.mentorStatus = status;
+  if (step==='Coordinator') {
+    r.coordinatorStatus = status;
+    if (status==='Approved') r.approvedOn = new Date().toLocaleDateString('en-IN');
+  }
+  
+  // Update saved array
+  if (savedR) {
+    const idx = saved.findIndex(x=>x.id===id);
+    saved[idx] = r;
+  } else {
+    // Move from builtin to saved with modification
+    saved.push({...r});
+  }
+  localStorage.setItem('mcet_od_requests_v2', JSON.stringify(saved));
+  toast(`OD request ${status.toLowerCase()} as ${step}.`,'ok');
+  buildStaffOD();
+}
+
+// ─── STAFF: UPLOAD MARKS ───────────────────────────────────
+function buildMuRows(){
+  const students = getClassStudents();
+  const sub = document.getElementById('mu-sub')?.value || '23ITT201';
+  const muType = document.getElementById('mu-type')?.value || 'ia1';
+  const maxVal = (muType==='ia1'||muType==='ia2'||muType==='lab') ? 50 : muType==='model' ? 100 : 10;
+
+  // Get saved marks from localStorage first, then fall back to MCET_DATA
+  const savedMarks = JSON.parse(localStorage.getItem('mcet_marks_records')||'[]');
+
+  document.getElementById('muRows').innerHTML = `
+    <div class="card" style="padding:11px 18px;margin-bottom:8px;background:var(--card2)">
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr 120px;gap:10px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px">
+        <div>Student Name</div>
+        <div>Roll No.</div>
+        <div>Current Mark</div>
+        <div>New Mark (Max ${maxVal})</div>
+      </div>
+    </div>
+    ${students.map(s=>{
+      // Check localStorage overrides first
+      const savedEntry = savedMarks.filter(r=>r.sub===sub&&r.type===muType).flatMap(r=>r.records).find(r=>r.sid===s.id);
+      const cur_score = savedEntry ? savedEntry.score : (() => {
+        const marks = MCET_DATA.marks[s.id];
+        const subMarks = marks?.subjects?.find(x => x.code === sub);
+        return subMarks && subMarks[muType] !== undefined ? subMarks[muType] : '—';
+      })();
+      const hasScore = cur_score !== '—' && cur_score !== null && cur_score !== undefined;
+      return `<div class="marks-upload-row" style="display:grid;grid-template-columns:2fr 1fr 1fr 120px;gap:10px;align-items:center;padding:11px 18px;background:var(--card2);border:1px solid var(--border);border-radius:11px;margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:9px">
+          <div style="width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#c2410c);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#000;flex-shrink:0">${s.name[0]}</div>
+          <div>
+            <div style="font-size:12.5px;font-weight:700">${s.name}</div>
+            <div style="font-size:10px;color:var(--muted)">${s.dept||'CYS'} · Sec ${s.section||'A'}</div>
+          </div>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted)">${s.rollNo||s.id}</div>
+        <div style="font-size:14px;font-weight:800;color:${hasScore?'var(--accent)':'var(--muted)'}">${cur_score}${hasScore?'<span style="font-size:10px;color:var(--muted);font-weight:400">/${maxVal}</span>':''}</div>
+        <input
+          class="inp"
+          id="mu-${s.id}"
+          type="number"
+          placeholder="Enter mark"
+          min="0"
+          max="${maxVal}"
+          style="width:100%;padding:8px 10px;font-size:13px;font-weight:700;background:var(--bg);border:2px solid rgba(249,115,22,.35);border-radius:9px;color:var(--text);outline:none;transition:.2s"
+          onfocus="this.style.borderColor='var(--accent)'"
+          onblur="this.style.borderColor='rgba(249,115,22,.35)'"
+          oninput="if(parseInt(this.value)>${maxVal})this.value=${maxVal};if(parseInt(this.value)<0)this.value=0"
+        />
+      </div>`;
+    }).join('')}`;
+}
+
+function submitMarks(){
+  const sub = document.getElementById('mu-sub').value;
+  const type = document.getElementById('mu-type').value;
+  const students = getClassStudents();
+  const records = students.map(s=>{
+    const inp = document.getElementById('mu-'+s.id);
+    const val = inp ? inp.value.trim() : '';
+    return val !== '' ? {sid:s.id, name:s.name, score:parseInt(val)} : null;
+  }).filter(Boolean);
+
+  if(!records.length){ toast('No marks entered. Please fill in at least one score.','err'); return; }
+
+  // Validate all scores
+  const maxVal = (type==='ia1'||type==='ia2'||type==='lab') ? 50 : type==='model' ? 100 : 10;
+  const invalid = records.filter(r => r.score < 0 || r.score > maxVal);
+  if (invalid.length) { toast(`Invalid score for ${invalid[0].name}. Max allowed: ${maxVal}`,'err'); return; }
+
+  // Update MCET_DATA in-memory so students see it immediately
+  records.forEach(r=>{
+    if (!MCET_DATA.marks[r.sid]) MCET_DATA.marks[r.sid] = {subjects:[]};
+    const subObj = MCET_DATA.marks[r.sid].subjects.find(x => x.code === sub);
+    if (subObj) {
+      subObj[type] = r.score;
+    } else {
+      // Create new subject entry
+      const subInfo = MCET_DATA.subjects.find(x=>x.code===sub)||{};
+      MCET_DATA.marks[r.sid].subjects.push({
+        name: subInfo.name||sub, code: sub,
+        maxIA:50, ia1:0, ia2:0, model:0, grade:'—',
+        [type]: r.score
+      });
+    }
+  });
+
+  // Persist to localStorage
+  const saved = JSON.parse(localStorage.getItem('mcet_marks_records')||'[]');
+  // Remove previous entries for this sub+type combo so we don't duplicate
+  const filtered = saved.filter(x => !(x.sub===sub && x.type===type));
+  filtered.push({sub, type, records, by:CUR.name, at:new Date().toLocaleString()});
+  localStorage.setItem('mcet_marks_records', JSON.stringify(filtered));
+
+  // Clear inputs
+  students.forEach(s=>{ const el=document.getElementById('mu-'+s.id); if(el) el.value=''; });
+
+  // Refresh rows so "Current" column updates
+  buildMuRows();
+
+  const subLabel = document.getElementById('mu-sub').options[document.getElementById('mu-sub').selectedIndex]?.text||sub;
+  document.getElementById('marksSaveStatus').textContent = `✓ Saved ${records.length} marks at ${new Date().toLocaleTimeString('en-IN')}`;
+  toast(`✅ Marks saved for ${records.length} student(s) — ${subLabel} · ${type.toUpperCase()}`,'ok');
+  logStaffAction(`Uploaded ${type.toUpperCase()} marks for ${sub} (${records.length} students)`);
+}
+
+// ─── STAFF: STUDENT PROFILES ───────────────────────────────
+function buildStudentProfileGrid(){
+  const colors=['#f97316','#6366f1','#22c55e','#3b82f6','#ec4899'];
+  const students = getClassStudents();
+  document.getElementById('studentProfileGrid').innerHTML=students.map((s,i)=>{
+    const att=MCET_DATA.attendance[s.id];
+    const pct=att?Math.round(att.subjects.reduce((a,x)=>a+x.present,0)/att.subjects.reduce((a,x)=>a+x.total,0)*100):0;
+    const marks=MCET_DATA.marks[s.id];
+    const avgIA=marks?Math.round(marks.subjects.reduce((a,x)=>a+Math.round((x.ia1+x.ia2)/2),0)/marks.subjects.length):0;
+    const isMentor = (findUser(CUR.id)?.mentorStudents||[]).includes(s.id);
+    return `<div class="sp-card" onclick="showStudentDetail('${s.id}')">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div class="sp-avatar" style="background:linear-gradient(135deg,${colors[i%5]},${colors[i%5]}88)">${s.name[0]}</div>
+        <div>
+          <div class="sp-name">${s.name} ${isMentor?'<span style="font-size:8.5px;background:rgba(249,115,22,.15);color:var(--accent);padding:2px 6px;border-radius:4px">Mentee</span>':''}</div>
+          <div class="sp-id">${s.rollNo||s.id}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:9px">
+        <div style="flex:1;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:8px">
+          <div style="font-size:9.5px;color:var(--muted);font-weight:700;margin-bottom:3px">ATTEND</div>
+          <div style="font-size:14px;font-weight:800;color:${pct>=75?'var(--success)':'var(--danger)'}">${pct}%</div>
+        </div>
+        <div style="flex:1;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:8px">
+          <div style="font-size:9.5px;color:var(--muted);font-weight:700;margin-bottom:3px">IA AVG</div>
+          <div style="font-size:14px;font-weight:800;color:var(--accent)">${avgIA}/50</div>
+        </div>
+      </div>
+      <div class="prog-track" style="margin-top:9px"><div class="prog-fill" style="width:${pct}%;background:${pct>=75?'var(--success)':'var(--danger)'}"></div></div>
+    </div>`;}).join('');
+}
+function showStudentDetail(sid){
+  const s=findUser(sid);
+  const att=MCET_DATA.attendance[sid];
+  const marks=MCET_DATA.marks[sid];
+  const det=document.getElementById('studentProfileDetail');
+  if(det._open===sid){det.innerHTML='';det._open=null;return;}
+  det._open=sid;
+  const pct=att?Math.round(att.subjects.reduce((a,x)=>a+x.present,0)/att.subjects.reduce((a,x)=>a+x.total,0)*100):0;
+  const isMentor = (findUser(CUR.id)?.mentorStudents||[]).includes(sid);
+  const isCC = findUser(CUR.id)?.isClassCoordinator;
+  const profile = MCET_DATA.studentProfiles[sid]||MCET_DATA.studentProfiles.default;
+  const certs = MCET_DATA.certificates[sid]||MCET_DATA.certificates.default;
+  const photoKey = 'mcet_photo_'+sid;
+  const profilePhoto = localStorage.getItem(photoKey);
+  
+  det.innerHTML=`
+    <div class="sp-detail-box open">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap">
+        <div style="width:58px;height:58px;border-radius:14px;background:linear-gradient(135deg,var(--accent),#c2410c);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#000;overflow:hidden;flex-shrink:0;${profilePhoto?'background-image:url('+profilePhoto+');background-size:cover':''}">
+          ${profilePhoto?'':s?.name[0]||'?'}
+        </div>
+        <div style="flex:1">
+          <div style="font-size:15px;font-weight:800">${s?.name} ${isMentor?'<span style="font-size:10px;background:rgba(249,115,22,.15);color:var(--accent);padding:2px 7px;border-radius:4px;margin-left:4px">Your Mentee</span>':''}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">${s?.rollNo||sid} · ${s?.dept||'CYS'} · Section ${s?.section||'A'} · Blood: ${s?.blood||'—'}</div>
+          <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap">
+            <span class="badge bo">${s?.deptShort||'CYS'}</span>
+            <span class="badge ${pct>=75?'bg':'br'}">${pct}% Attendance</span>
+            <span class="badge bb">CGPA ${s?.cgpa||'—'}</span>
+            ${s?.hostel?'<span class="badge bt">Hostel '+s.hostelRoom+'</span>':''}
+            ${isCC&&profilePhoto&&localStorage.getItem('mcet_photo_verified_'+sid)!=='true'?
+              `<button class="btn btn-s" style="padding:3px 9px;font-size:10px" onclick="verifyStudentPhoto('${sid}')">Verify Photo</button>`:''}
+          </div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <div style="font-size:11px;color:var(--muted)">Email: <strong style="color:var(--text)">${s?.email||'—'}</strong></div>
+        <div style="font-size:11px;color:var(--muted)">Phone: <strong style="color:var(--text)">${s?.phone||'—'}</strong></div>
+        <div style="font-size:11px;color:var(--muted)">Parent: <strong style="color:var(--text)">${s?.parentName||'—'} (${s?.parentPhone||'—'})</strong></div>
+        <div style="font-size:11px;color:var(--muted)">Address: <strong style="color:var(--text)">${(s?.address||'—').slice(0,35)}</strong></div>
+      </div>
+      <div class="grid-2" style="gap:12px">
+        <div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.6px">Subject Attendance</div>
+          ${att?att.subjects.map(sub=>{const p=sub.total?Math.round(sub.present/sub.total*100):0;return `<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px"><span style="color:var(--sub)">${sub.name}</span><span style="font-size:11px;color:var(--muted)">${sub.present}/${sub.total} <strong style="color:${p>=75?'var(--success)':'var(--danger)'}">${p}%</strong></span></div><div class="prog-track"><div class="prog-fill" style="width:${p}%;background:${p>=75?'var(--success)':'var(--danger)'}"></div></div></div>`;}).join(''):'<p style="color:var(--muted);font-size:12px">No attendance data.</p>'}
+        </div>
+        <div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.6px">Internal Marks</div>
+          ${marks?marks.subjects.map(m=>`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px"><span style="color:var(--sub)">${m.name}</span><span>IA1:<strong style="color:var(--accent)">${m.ia1}</strong> IA2:<strong style="color:var(--accent)">${m.ia2}</strong> <span class="badge ${m.grade==='O'?'bg':m.grade&&m.grade.includes('A')?'bb':'bo'}" style="font-size:8.5px">${m.grade||'—'}</span></span></div>`).join(''):'<p style="color:var(--muted);font-size:12px">No marks data.</p>'}
+        </div>
+      </div>
+      ${profile.skills&&profile.skills.length?`
+      <div style="margin-top:13px">
+        <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:7px;text-transform:uppercase;letter-spacing:.6px">Skills</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px">${profile.skills.map(sk=>`<span style="font-size:10.5px;background:rgba(249,115,22,.1);color:var(--accent);border:1px solid rgba(249,115,22,.2);padding:3px 9px;border-radius:20px">${sk}</span>`).join('')}</div>
+      </div>`:''}
+      ${certs&&certs.length?`
+      <div style="margin-top:13px">
+        <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:7px;text-transform:uppercase;letter-spacing:.6px">Certifications</div>
+        ${certs.map(c=>`<div style="font-size:12px;padding:6px 0;border-bottom:1px solid var(--border);color:var(--sub)"><strong style="color:var(--text)">${c.title}</strong> — ${c.issuer} · ${c.date}</div>`).join('')}
+      </div>`:''}
+    </div>`;
+}
+
+function verifyStudentPhoto(sid){
+  localStorage.setItem('mcet_photo_verified_'+sid,'true');
+  toast('Photo verified for '+findUser(sid)?.name,'ok');
+  showStudentDetail(sid); showStudentDetail(sid); // refresh
+}
+
+// ─── STAFF: MANAGE MATERIALS ───────────────────────────────
+function buildMmList(){
+  const custom=JSON.parse(localStorage.getItem('mcet_custom_materials')||'[]');
+  const defaultMats = (MCET_DATA.materials||[]).map(r=>({...r,subjectName:r.subject,custom:false}));
+  const all=[...defaultMats,...custom.map(r=>({...r,custom:true}))];
+  const el=document.getElementById('mmList');
+  if(!all.length){el.innerHTML='<p style="color:var(--muted);font-size:12.5px">No materials yet.</p>';return;}
+  el.innerHTML=all.map((r,i)=>`
+    <div class="mm-row">
+      <div class="mm-icon">${r.icon||'📄'}</div>
+      <div style="flex:1">
+        <div class="mm-name">${r.title}</div>
+        <div class="mm-code">${r.code||'—'} · ${r.subjectName||r.subject||'—'} · By ${r.uploadedBy||r.by||CUR.name}</div>
+      </div>
+      <span class="mm-type ${r.type==='PDF'?'t-pdf':r.type==='Video'?'t-video':'t-notes'}">${r.type}</span>
+      ${r.custom?`<button class="btn btn-d" style="font-size:10.5px;padding:4px 9px" onclick="deleteMaterialCustom(${custom.indexOf(r)})">✕</button>`:'<span style="font-size:10.5px;color:var(--muted)">Default</span>'}
+    </div>`).join('');
+}
+function deleteMaterialCustom(idx){
+  const c=JSON.parse(localStorage.getItem('mcet_custom_materials')||'[]');
+  c.splice(idx,1);
+  localStorage.setItem('mcet_custom_materials',JSON.stringify(c));
+  buildMmList(); toast('Removed.','ok');
+}
+function addMaterial(){
+  const sub=document.getElementById('mm-sub').value;
+  const type=document.getElementById('mm-type').value;
+  const title=document.getElementById('mm-title').value.trim();
+  const link=document.getElementById('mm-link').value.trim();
+  if(!title){toast('Enter a title.','err');return;}
+  const subInfo = MCET_DATA.subjects.find(s=>s.code===sub)||{};
+  const icons={'PDF':'📄','Notes':'📝','Video':'🎬'};
+  const custom=JSON.parse(localStorage.getItem('mcet_custom_materials')||'[]');
+  custom.push({code:sub,subject:subInfo.name||sub,subjectName:subInfo.name||sub,title,type,icon:icons[type]||'📄',link:link||'#',size:'—',by:CUR.name,date:new Date().toLocaleDateString('en-IN'),custom:true});
+  localStorage.setItem('mcet_custom_materials',JSON.stringify(custom));
+  document.getElementById('mm-title').value=''; document.getElementById('mm-link').value='';
+  buildMmList(); toast('Resource added and students can now access it!','ok');
+}
+function deleteMaterial(idx){
+  const c=JSON.parse(localStorage.getItem('mcet_custom_materials')||'[]');
+  const customIdx=idx-(Object.values(MCET_DATA.materials).reduce((a,s)=>a+s.resources.length,0));
+  if(customIdx>=0){c.splice(customIdx,1);localStorage.setItem('mcet_custom_materials',JSON.stringify(c));buildMmList();toast('Removed.','ok');}
+}
+
+// ─── STAFF: MY TIMETABLE ───────────────────────────────────
+function buildStaffTimetable(){
+  const days=['MON','TUE','WED','THU','FRI'];
+  const tn=todayName();
+  const staffTTdata = (MCET_DATA.timetable.staff||{})[CUR.id]||{};
+  document.getElementById('stTtTodayLabel').textContent=tn;
+  const tp=staffTTdata[tn]||[];
+  if(!tp.length) document.getElementById('stTtToday').innerHTML='<p style="color:var(--muted);font-size:12.5px">No classes today.</p>';
+  else document.getElementById('stTtToday').innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px">${tp.map(p=>`
+    <div style="background:var(--card2);border:1px solid rgba(249,115,22,.15);border-radius:12px;padding:11px">
+      <div style="font-size:9.5px;font-weight:700;color:var(--muted);margin-bottom:3px">${p.t}</div>
+      <div style="font-size:12.5px;font-weight:700">${p.sub}</div>
+      <div style="font-size:10.5px;color:var(--muted);margin-top:2px">${p.class}</div>
+      <div style="margin-top:6px"><span class="badge bo" style="font-size:8.5px">${p.room}</span></div>
+    </div>`).join('')}</div>`;
+
+  document.getElementById('stTtFull').innerHTML=days.map(day=>{
+    const dayPeriods = staffTTdata[day]||[];
+    const periods=tt[day]||[];
+    const isToday=day===tn;
+    if(!periods.length) return `<div class="tt-day-hdr ${isToday?'is-today':''}">${day}${isToday?' (Today)':''}</div><div style="padding:7px 14px;font-size:11.5px;color:var(--muted)">Free / No Classes</div>`;
+    return `<div class="tt-day-hdr ${isToday?'is-today':''}">${day}${isToday?' (Today)':''}</div>${dayPeriods.map(p=>`
+      <div class="tt-row ${isToday?'tt-today':''}">
+        <div class="tt-time">${p.t}</div>
+        <div class="tt-cell theory"><div class="tt-sub">${p.sub}</div><div class="tt-meta">${p.class||p.cls||''} · ${p.room||''}</div></div>
+        <div class="tt-cell" style="flex:0 0 70px;text-align:center;font-size:10px;color:var(--muted)">${p.room}</div>
+      </div>`).join('')}`}).join('');
+}
+
+// ─── STAFF: ANNOUNCEMENTS ──────────────────────────────────
+function postAnnouncement(){
+  const title=document.getElementById('ann-title').value.trim();
+  const content=document.getElementById('ann-content').value.trim();
+  const cat=document.getElementById('ann-cat').value;
+  const prio=document.getElementById('ann-prio').value;
+  if(!title||!content){toast('Fill all fields.','err');return;}
+  const saved=JSON.parse(localStorage.getItem('mcet_announcements')||'[]');
+  saved.unshift({id:Date.now(),title,content,category:cat,priority:prio,date:new Date().toLocaleDateString('en-CA'),postedBy:CUR.name});
+  localStorage.setItem('mcet_announcements',JSON.stringify(saved));
+  document.getElementById('ann-title').value=''; document.getElementById('ann-content').value='';
+  toast('Announcement posted!','ok'); buildStaffAnnList();
+}
+function buildStaffAnnList(){
+  const saved=JSON.parse(localStorage.getItem('mcet_announcements')||'[]').filter(a=>a.postedBy===CUR.name);
+  const el=document.getElementById('staffAnnList');
+  if(!saved.length){el.innerHTML='<p style="color:var(--muted);font-size:12.5px">Nothing posted yet.</p>';return;}
+  el.innerHTML=saved.map(a=>`
+    <div class="ann-item ${a.priority}" style="margin-bottom:7px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span class="badge bo" style="font-size:9px">${a.category}</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="font-size:10.5px;color:var(--muted)">${a.date}</span>
+          <button onclick="deleteAnn(${a.id})" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:12px">✕</button>
+        </div>
+      </div>
+      <div class="ann-title">${a.title}</div>
+      <div class="ann-body open" style="display:block">${a.content}</div>
+    </div>`).join('');
+}
+function deleteAnn(id){let s=JSON.parse(localStorage.getItem('mcet_announcements')||'[]');s=s.filter(a=>a.id!==id);localStorage.setItem('mcet_announcements',JSON.stringify(s));buildStaffAnnList();toast('Deleted.','ok');}
+
+// ─── STAFF: CLASS ANALYTICS ──────────────────────────────
+function buildStaffAnalytics(){
+  const students = getClassStudents();
+  const totalStudents = students.length;
+  const attData = students.map(s=>MCET_DATA.attendance[s.id]).filter(Boolean);
+  const allPcts = attData.map(a=>Math.round(a.subjects.reduce((x,s)=>x+s.present,0)/a.subjects.reduce((x,s)=>x+s.total,0)*100));
+  const avgAtt = allPcts.length?Math.round(allPcts.reduce((a,b)=>a+b,0)/allPcts.length):0;
+  const eligible = allPcts.filter(p=>p>=75).length;
+  const below = allPcts.filter(p=>p<75).length;
+  
+  document.getElementById('analyticsStats').innerHTML = `
+    <div class="stat-card c-blue"><div class="stat-icon">👥</div><div class="stat-val" style="color:var(--blue)">${totalStudents}</div><div class="stat-label">Total Students</div></div>
+    <div class="stat-card c-orange"><div class="stat-icon">📊</div><div class="stat-val" style="color:var(--accent)">${avgAtt}%</div><div class="stat-label">Class Avg Attendance</div></div>
+    <div class="stat-card c-green"><div class="stat-icon">✅</div><div class="stat-val" style="color:var(--success)">${eligible}</div><div class="stat-label">Eligible (≥75%)</div></div>
+    <div class="stat-card c-red"><div class="stat-icon">⚠️</div><div class="stat-val" style="color:var(--danger)">${below}</div><div class="stat-label">Below 75%</div></div>`;
+  
+  // Subject-wise attendance
+  const subjects = MCET_DATA.subjects.filter(s=>s.type==='theory').slice(0,5);
+  document.getElementById('analyticsSubjAtt').innerHTML = subjects.map(sub=>{
+    const totals = students.map(s=>{
+      const sAtt = (MCET_DATA.attendance[s.id]?.subjects||[]).find(x=>x.code===sub.code);
+      return sAtt?{present:sAtt.present,total:sAtt.total}:null;
+    }).filter(Boolean);
+    const avgP = totals.length?Math.round(totals.reduce((a,x)=>a+Math.round(x.present/x.total*100),0)/totals.length):0;
+    const col = avgP>=75?'var(--success)':avgP>=65?'var(--accent)':'var(--danger)';
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:12px;color:var(--sub)">${sub.name}</span>
+        <strong style="font-size:12px;color:${col}">${avgP}%</strong>
+      </div>
+      <div class="prog-track"><div class="prog-fill" style="width:${avgP}%;background:${col}"></div></div>
+    </div>`;
+  }).join('');
+  
+  // Attendance ranking
+  const ranking = students.map((s,i)=>{
+    const a=MCET_DATA.attendance[s.id];
+    const p=a?Math.round(a.subjects.reduce((x,sub)=>x+sub.present,0)/a.subjects.reduce((x,sub)=>x+sub.total,0)*100):0;
+    return {name:s.name,id:s.id,pct:p};
+  }).sort((a,b)=>b.pct-a.pct);
+  document.getElementById('analyticsRanking').innerHTML = ranking.map((r,i)=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
+      <span style="width:22px;text-align:center;font-size:11px;font-weight:800;color:${i<3?'var(--accent)':'var(--muted)'}">${i+1}</span>
+      <div style="flex:1"><span style="font-size:12.5px;font-weight:600">${r.name}</span><span style="font-size:10.5px;color:var(--muted);margin-left:6px">${r.id}</span></div>
+      <strong style="font-size:13px;color:${r.pct>=75?'var(--success)':'var(--danger)'}">${r.pct}%</strong>
+    </div>`).join('');
+  
+  // Subject-wise avg marks
+  const markSubjects = MCET_DATA.subjects.filter(s=>s.type==='theory').slice(0,5);
+  document.getElementById('analyticsMarks').innerHTML = markSubjects.map(sub=>{
+    const avgs = students.map(s=>{
+      const m=(MCET_DATA.marks[s.id]?.subjects||[]).find(x=>x.code===sub.code);
+      return m?Math.round((m.ia1+m.ia2)/2):null;
+    }).filter(x=>x!==null);
+    const avg=avgs.length?Math.round(avgs.reduce((a,b)=>a+b,0)/avgs.length):0;
+    const col=avg>=40?'var(--success)':avg>=30?'var(--accent)':'var(--danger)';
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:12px;color:var(--sub)">${sub.name}</span>
+        <strong style="font-size:12px;color:${col}">${avg}/50</strong>
+      </div>
+      <div class="prog-track"><div class="prog-fill" style="width:${avg/50*100}%;background:${col}"></div></div>
+    </div>`;
+  }).join('');
+  
+  // Grade distribution
+  const grades = {O:0,'A+':0,A:0,'B+':0,B:0,C:0,F:0};
+  students.forEach(s=>{
+    (MCET_DATA.marks[s.id]?.subjects||[]).forEach(m=>{
+      if(m.grade && grades[m.grade]!==undefined) grades[m.grade]++;
+    });
+  });
+  const total = Object.values(grades).reduce((a,b)=>a+b,0)||1;
+  const gradeColors={O:'var(--success)','A+':'#4ade80',A:'var(--teal)','B+':'var(--accent)',B:'#fb923c',C:'var(--muted)',F:'var(--danger)'};
+  document.getElementById('analyticsGrades').innerHTML = Object.entries(grades).map(([g,n])=>`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+      <span style="font-size:12px;font-weight:800;color:${gradeColors[g]||'var(--muted)'};width:28px">${g}</span>
+      <div style="flex:1;height:18px;background:rgba(255,255,255,.05);border-radius:5px;overflow:hidden">
+        <div style="height:100%;width:${Math.round(n/total*100)}%;background:${gradeColors[g]||'var(--muted)'};border-radius:5px"></div>
+      </div>
+      <span style="font-size:11.5px;font-weight:700;min-width:22px">${n}</span>
+    </div>`).join('');
+}
+
+// ─── STAFF: LOST & FOUND ──────────────────────────────────
+let staffLFFilter = 'all';
+function buildStaffLF(){ staffFilterLF('all', document.querySelector('.lf-filter.active')); }
+function staffFilterLF(type, btn){
+  staffLFFilter=type;
+  document.querySelectorAll('.lf-filter').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const saved = JSON.parse(localStorage.getItem('mcet_lf')||'[]');
+  let all = [...MCET_DATA.lostFound,...saved];
+  if(type==='lost') all=all.filter(i=>i.type==='lost');
+  else if(type==='found') all=all.filter(i=>i.type==='found');
+  else if(type==='open') all=all.filter(i=>i.status==='Open');
+  const el=document.getElementById('staffLFList');
+  el.innerHTML=all.map(i=>`
+    <div style="padding:13px 15px;background:var(--card2);border:1px solid ${i.type==='lost'?'rgba(239,68,68,.15)':'rgba(34,197,94,.15)'};border-radius:13px;margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <span style="font-size:20px">${i.type==='lost'?'🔴':'🟢'}</span>
+        <div style="flex:1">
+          <div style="font-size:13.5px;font-weight:700">${i.item}</div>
+          <div style="font-size:11px;color:var(--muted)">${i.type==='lost'?'Lost':'Found'} · ${i.date} ${i.time?'at '+i.time:''}</div>
+        </div>
+        <span class="badge ${i.status==='Open'?'bo':'bg'}">${i.status}</span>
+        ${i.status==='Open'?`<button class="btn btn-s" style="font-size:10.5px;padding:4px 10px" onclick="markLFClaimed('${i.id}')">Mark Claimed</button>`:''}
+      </div>
+      <div style="font-size:12px;color:var(--sub);margin-bottom:7px">${i.desc}</div>
+      <div style="display:flex;gap:14px;font-size:11px;color:var(--muted);flex-wrap:wrap">
+        <span>📍 ${i.location}</span><span>📞 ${i.contact}</span><span>👤 ${i.postedBy}</span>
+      </div>
+    </div>`).join('') || '<p style="color:var(--muted);font-size:13px;padding:14px 0">No items found.</p>';
+}
+function markLFClaimed(id){
+  const saved=JSON.parse(localStorage.getItem('mcet_lf')||'[]');
+  const item=saved.find(i=>i.id===id);
+  if(item){item.status='Claimed';localStorage.setItem('mcet_lf',JSON.stringify(saved));}
+  else {
+    const bi=MCET_DATA.lostFound.find(i=>i.id===id);
+    if(bi) bi.status='Claimed';
+  }
+  buildStaffLF(); toast('Item marked as claimed','ok');
+}
+
+// ─── TOAST ─────────────────────────────────────────────────
+let toastTimer;
+function toast(msg,type='ok'){const el=document.getElementById('toast');el.textContent=(type==='ok'?'✓ ':'✕ ')+msg;el.className='toast show '+(type==='ok'?'ok':'err');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3200);}
+
+
+// ─── PROFILE PICTURE ─────────────────────────────────────────
+function uploadProfilePic(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const base64 = e.target.result;
+    localStorage.setItem('profile_pic_' + CUR.id, base64);
+    
+    const rpAvatar = document.getElementById('rpAvatar');
+    if(rpAvatar) {
+      rpAvatar.innerHTML = '';
+      rpAvatar.style.backgroundImage = `url(${base64})`;
+    }
+    toast('Profile photo updated successfully', 'ok');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ─── THEME ─────────────────────────────────────────────────
+// (Theme logic handled at top of file)
+
+
+// ─── RATINGS ───────────────────────────────────────────────
+const fbRatings={academic:0,behavior:0,participation:0,punctuality:0};
+function setRating(cat,val){
+  fbRatings[cat]=val;
+  const stars=document.querySelectorAll('#fb-'+cat+'-stars .star');
+  stars.forEach((s,i)=>s.classList.toggle('active',i<val));
+}
+
+// ─── FEEDBACK INIT ─────────────────────────────────────────
+function buildStaffFeedback(){
+  // Populate student select
+  const sel=document.getElementById('fb-student');
+  if(sel&&sel.options.length===1){
+    MCET_DATA.classStudents.forEach(sid=>{
+      const s=findUser(sid);if(!s)return;
+      const opt=document.createElement('option');
+      opt.value=sid;opt.textContent=s.name;
+      sel.appendChild(opt);
+    });
+  }
+  // Show submitted
+  const saved=JSON.parse(localStorage.getItem('mcet_feedback_staff')||'[]').filter(f=>f.staffId===CUR.id);
+  const el=document.getElementById('staffFeedbackList')||{innerHTML:''};
+  if(!saved.length){el.innerHTML='<p style="color:var(--muted);font-size:12.5px">No feedback submitted yet this semester.</p>';return;}
+  const stars=n=>[1,2,3,4,5].map(i=>`<span style="color:${i<=n?'#f59e0b':'rgba(255,255,255,.15)'}">★</span>`).join('');
+  el.innerHTML=saved.map(f=>`
+    <div class="fb-form-card" style="margin-bottom:9px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <div><div style="font-size:13px;font-weight:700">${f.studentName} — ${f.subject}</div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:2px">${f.date}</div></div>
+        <span class="badge bg" style="font-size:9px">Submitted</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px;color:var(--muted)">
+        Academic:${stars(f.academic)} Behavior:${stars(f.behavior)} Participation:${stars(f.participation)}
+      </div>
+      <div style="font-size:12px;color:var(--sub);line-height:1.5">${f.remarks}</div>
+    </div>`).join('');
+}
+function submitFeedback(){
+  const sid=document.getElementById('fb-student').value;
+  const subject=document.getElementById('fb-subject').value;
+  const remarks=document.getElementById('fb-remarks').value.trim();
+  const visible=document.getElementById('fb-visible').checked;
+  if(!sid||!remarks){toast('Select a student and write remarks.','err');return;}
+  if(!fbRatings.academic||!fbRatings.behavior||!fbRatings.participation||!fbRatings.punctuality){toast('Please rate all 4 categories.','err');return;}
+  const s=findUser(sid);
+  const saved=JSON.parse(localStorage.getItem('mcet_feedback_staff')||'[]');
+  saved.push({...fbRatings,subject,remarks,visible,staffId:CUR.id,staffName:CUR.name,studentId:sid,studentName:s?.name||sid,date:new Date().toLocaleDateString('en-IN',{year:'numeric',month:'short',day:'2-digit'}),sem:3});
+  localStorage.setItem('mcet_feedback_staff',JSON.stringify(saved));
+  // Reset
+  document.getElementById('fb-student').value='';
+  document.getElementById('fb-remarks').value='';
+  Object.keys(fbRatings).forEach(k=>{fbRatings[k]=0;document.querySelectorAll('#fb-'+k+'-stars .star').forEach(s=>s.classList.remove('active'));});
+  buildStaffFeedback();
+  toast('Feedback submitted for '+s?.name+'!','ok');
+}
+
+// ─── COMPLAINTS VIEW ───────────────────────────────────────
+function buildStaffComplaints(){
+  const all=JSON.parse(localStorage.getItem('mcet_complaints')||'[]');
+  const el=document.getElementById('staffComplaintList');
+  if(!all.length){el.innerHTML='<div class="card" style="text-align:center;padding:28px"><p style="color:var(--muted)">No complaints from students.</p></div>';return;}
+  const statusCls={'Resolved':'bg','In Progress':'bb','Escalated':'br','Pending':'bo'};
+  el.innerHTML=`<div class="card">${all.map(c=>`
+    <div class="comp-card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <div><div style="font-size:13.5px;font-weight:700">${c.title}</div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:2px">${c.id} · ${c.type} · ${c.date}${c.anonymous?' · Anonymous':''}</div></div>
+        <span class="badge ${statusCls[c.status]||'bo'}" style="font-size:9px">${c.status}</span>
+      </div>
+      <div style="font-size:12px;color:var(--sub);margin-bottom:10px">${c.anonymous?'[Anonymous Report]':c.desc}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-s btn-sm" onclick="respondComplaint('${c.id}','In Progress')">Mark In Progress</button>
+        <button class="btn btn-g btn-sm" onclick="respondComplaint('${c.id}','Resolved')">Mark Resolved</button>
+        <button class="btn btn-d btn-sm" onclick="respondComplaint('${c.id}','Escalated')">Escalate</button>
+      </div>
+    </div>`).join('')}</div>`;
+}
+function respondComplaint(id,status){
+  const reqs=JSON.parse(localStorage.getItem('mcet_complaints')||'[]');
+  const c=reqs.find(x=>x.id===id);
+  if(c){c.status=status;if(status==='Resolved'){const reply=prompt('Reply to student (optional):','Issue has been addressed.');if(reply)c.reply=reply;}}
+  localStorage.setItem('mcet_complaints',JSON.stringify(reqs));
+  buildStaffComplaints();
+  toast('Complaint status updated to '+status,'ok');
+}
+
+// ─── LOGOUT ────────────────────────────────────────────────
+function logout(){['userId','userName','userRole'].forEach(k=>localStorage.removeItem(k));window.location.href='login.html';}
+</script>
+
+<div class="mobile-nav-staff" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:800;background:var(--panel);border-top:1px solid var(--border);padding:8px 0 12px">
+  <div style="display:flex;justify-content:space-around">
+    <button style="display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--muted);font-size:10px;font-family:var(--font);cursor:pointer;padding:4px 10px" onclick="go('st-mark',this)"><span style="font-size:20px">✅</span>Attend.</button>
+    <button style="display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--muted);font-size:10px;font-family:var(--font);cursor:pointer;padding:4px 10px" onclick="go('st-marks',this)"><span style="font-size:20px">📋</span>Marks</button>
+    <button style="display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--muted);font-size:10px;font-family:var(--font);cursor:pointer;padding:4px 10px" onclick="go('st-od',this)"><span style="font-size:20px">📋</span>OD</button>
+    <button style="display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--muted);font-size:10px;font-family:var(--font);cursor:pointer;padding:4px 10px" onclick="go('st-announce',this)"><span style="font-size:20px">📢</span>Announce</button>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MCET Hub — Sign In</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/blueimp-md5/2.19.0/js/md5.min.js"></script>
+<script src="api.js"></script>
+<script src="data.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f2f8;--panel:#ffffff;--card:#f8f9fc;--border:rgba(0,0,0,.10);
+  --accent:#ff7a00;--accent2:#ff9d40;--glow:rgba(255,122,0,.22);
+  --text:#1a1f2e;--muted:#64748b;--muted2:#4a5568;
+  --success:#22c55e;--danger:#ff4444;
+  --font-head:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;
+}
+:root.dark,body.dark-mode{
+  --bg:#06080d;--panel:#0c0f16;--card:#111520;--border:rgba(255,255,255,.06);
+  --text:#f0f4ff;--muted:#5a6478;--muted2:#8593a9;
+}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);min-height:100vh;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;
+  transition:background .3s,color .3s}
+.bg-layer{position:fixed;inset:0;pointer-events:none;z-index:0}
+.bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,122,0,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,122,0,.03) 1px,transparent 1px);background-size:52px 52px}
+.bg-orb1{position:absolute;width:600px;height:600px;background:radial-gradient(circle,rgba(255,122,0,.10) 0%,transparent 65%);top:-160px;right:-160px;animation:orb1 8s ease-in-out infinite}
+.bg-orb2{position:absolute;width:400px;height:400px;background:radial-gradient(circle,rgba(255,122,0,.07) 0%,transparent 65%);bottom:-120px;left:-80px;animation:orb2 10s ease-in-out infinite}
+@keyframes orb1{0%,100%{transform:scale(1)}50%{transform:scale(1.12) translate(-20px,20px)}}
+@keyframes orb2{0%,100%{transform:scale(1)}50%{transform:scale(1.08) translate(15px,-15px)}}
+.shell{position:relative;z-index:10;width:100%;max-width:460px;padding:0 16px;animation:rise .65s cubic-bezier(.16,1,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:translateY(0)}}
+.logo-wrap{background:var(--panel);border:1px solid rgba(255,122,0,.18);border-bottom:none;
+  border-radius:22px 22px 0 0;padding:22px 32px 16px;display:flex;flex-direction:column;align-items:center;
+  position:relative;overflow:hidden;transition:background .3s}
+.logo-wrap::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,122,0,.06) 0%,transparent 60%);pointer-events:none}
+.logo-wrap img{width:210px;height:auto;filter:drop-shadow(0 0 22px rgba(255,122,0,.28))}
+.logo-div{width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,122,0,.45) 30%,rgba(255,122,0,.45) 70%,transparent)}
+.tagline{font-family:var(--font-head);font-size:10px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-top:10px;opacity:.85}
+.card{background:var(--panel);border:1px solid rgba(255,122,0,.18);border-top:none;
+  border-radius:0 0 24px 24px;padding:28px 32px 32px;
+  box-shadow:0 40px 80px rgba(0,0,0,.12);position:relative;overflow:hidden;transition:background .3s}
+.card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,transparent,var(--accent) 40%,var(--accent2) 60%,transparent)}
+.role-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:20px}
+.role-btn{padding:10px 6px;border-radius:11px;border:1px solid var(--border);background:var(--card);
+  color:var(--muted2);font-family:var(--font-body);font-size:12px;font-weight:600;cursor:pointer;
+  transition:.22s;display:flex;flex-direction:column;align-items:center;gap:4px}
+.role-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.role-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(255,122,0,.08)}
+.admin-note{display:none;align-items:center;gap:6px;justify-content:center;
+  background:rgba(255,122,0,.07);border:1px solid rgba(255,122,0,.18);color:var(--accent2);
+  font-size:12px;padding:10px 13px;border-radius:10px;margin-bottom:16px;line-height:1.5;text-align:center}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--muted2);text-transform:uppercase;letter-spacing:1px;margin-bottom:7px}
+.field input{width:100%;padding:13px 15px;border-radius:11px;background:var(--card);border:1px solid var(--border);
+  color:var(--text);font-family:var(--font-body);font-size:14px;outline:none;transition:.22s}
+.field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,122,0,.10);transform:scale(1.01)}
+.btn-submit{width:100%;padding:14px;border-radius:12px;border:none;
+  background:linear-gradient(135deg,var(--accent),#e06800);color:#fff;
+  font-family:var(--font-head);font-size:14px;font-weight:700;letter-spacing:.5px;
+  text-transform:uppercase;cursor:pointer;transition:.25s;margin-top:8px;box-shadow:0 6px 24px var(--glow)}
+.btn-submit:hover{transform:translateY(-2px);box-shadow:0 12px 32px var(--glow)}
+.btn-submit:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.msg{padding:11px 14px;border-radius:10px;font-size:13px;margin-bottom:16px;display:none;font-weight:500}
+.msg.err{background:rgba(255,68,68,.10);color:var(--danger);border:1px solid rgba(255,68,68,.18)}
+.msg.ok{background:rgba(34,197,94,.10);color:var(--success);border:1px solid rgba(34,197,94,.18)}
+.theme-toggle{position:fixed;top:18px;right:18px;z-index:100;background:var(--panel);
+  border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:22px;cursor:pointer;
+  font-family:var(--font-body);font-size:12px;font-weight:600;
+  display:flex;align-items:center;gap:6px;box-shadow:0 2px 10px rgba(0,0,0,.08);transition:.3s}
+.theme-toggle svg{width:16px;height:16px}
+.attempt-warn{font-size:11.5px;color:var(--danger);text-align:center;margin-top:6px;display:none;font-weight:600}
+.hash-badge{font-size:9.5px;color:var(--muted);text-align:center;margin-top:9px;opacity:.6}
+.hash-badge strong{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="bg-layer"><div class="bg-grid"></div><div class="bg-orb1"></div><div class="bg-orb2"></div></div>
+
+<button class="theme-toggle" onclick="toggleTheme()">
+  <svg id="themeIconSun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+  <svg id="themeIconMoon" viewBox="0 0 24 24" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  <span id="themeLabel">Dark</span>
+</button>
+
+<div class="shell">
+  <div class="logo-wrap">
+    <img src="logo.png" alt="MCET"/>
+    <div class="tagline">iStudent Ultimate Portal</div>
+  </div>
+  <div class="logo-div"></div>
+  <div class="card">
+    <div style="text-align:center;margin-bottom:22px">
+      <h2 style="font-family:var(--font-head);font-size:18px;font-weight:700">Welcome Back</h2>
+      <p style="font-size:12px;color:var(--muted2);margin-top:3px">Select your role and sign in</p>
+    </div>
+
+    <div id="msgBox" class="msg"></div>
+
+    <div class="role-row">
+      <button class="role-btn active" id="rb-student" onclick="setRole('student')">
+        <svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"/></svg>
+        Student
+      </button>
+      <button class="role-btn" id="rb-staff" onclick="setRole('staff')">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Staff
+      </button>
+      <button class="role-btn" id="rb-admin" onclick="setRole('admin')">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Admin
+      </button>
+    </div>
+
+    <div id="adminNote" class="admin-note">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      Admin access is restricted. Contact IT department.
+    </div>
+
+    <div class="field">
+      <label id="idLabel">Registration Number</label>
+      <input type="text" id="loginId" placeholder="e.g. 727625BSC023" autocomplete="username"/>
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="Enter your password" autocomplete="current-password"
+             oninput="updateHashBadge(this.value)"/>
+    </div>
+    <div class="attempt-warn" id="attemptWarn"></div>
+    <button class="btn-submit" id="loginBtn" onclick="doLogin()">Sign In →</button>
+    <div class="hash-badge" id="hashBadge">MD5 hash: <strong id="hashDisplay">—</strong></div>
+  </div>
+</div>
+
+<script>
+let loginRole    = 'student';
+let localAttempts = 0;
+
+// Show live MD5 hash as user types (transparency feature)
+function updateHashBadge(val) {
+  const el = document.getElementById('hashDisplay');
+  if (!el) return;
+  el.textContent = val ? (typeof md5 !== 'undefined' ? md5(val).substring(0,16)+'…' : '—') : '—';
+}
+
+function setRole(r) {
+  loginRole = r;
+  ['student','staff','admin'].forEach(x =>
+    document.getElementById('rb-'+x).classList.toggle('active', x===r));
+  document.getElementById('idLabel').textContent = {student:'Registration Number',staff:'Staff ID',admin:'Admin ID'}[r];
+  document.getElementById('loginId').placeholder = {student:'e.g. 727625BSC023',staff:'e.g. STAFF001',admin:'e.g. ADMIN001'}[r];
+  document.getElementById('adminNote').style.display = r==='admin' ? 'flex' : 'none';
+  document.getElementById('msgBox').style.display = 'none';
+}
+
+function showMsg(t, isErr) {
+  const el = document.getElementById('msgBox');
+  el.textContent = t; el.className = 'msg '+(isErr?'err':'ok'); el.style.display = 'block';
+}
+
+// Offline auth fallback (uses data.js)
+function offlineAuth(id, hash, role) {
+  if (role === 'admin') {
+    const admins = [{ id:'ADMIN001', name:'System Administrator', role:'admin', password_hash:(typeof md5!=='undefined'?md5('admin123'):'') }];
+    const a = admins.find(u => u.id===id && u.password_hash===hash);
+    return a ? { success:true, user:a } : { success:false, error:'Invalid credentials' };
+  }
+  if (typeof MCET_DATA !== 'undefined') {
+    const u = MCET_DATA.users.find(u =>
+      u.id===id && (typeof md5!=='undefined' ? md5(u.password)===hash : u.password===id) && u.role===role
+    );
+    if (u) return { success:true, user:u };
+  }
+  const extra = JSON.parse(localStorage.getItem('mcet_extra_users')||'[]');
+  const eu = extra.find(u => u.id===id && (typeof md5!=='undefined' ? md5(u.password||'')===hash : false) && u.role===role);
+  if (eu) return { success:true, user:eu };
+  return { success:false, error:'Invalid credentials' };
+}
+
+async function doLogin() {
+  const rawId = document.getElementById('loginId').value.trim().toUpperCase();
+  const plain = document.getElementById('loginPass').value;
+  if (!rawId || !plain) { showMsg('Please fill in both fields.', true); return; }
+
+  const btn  = document.getElementById('loginBtn');
+  btn.disabled = true; btn.textContent = 'Verifying…';
+
+  // Quick local checks
+  const locked  = JSON.parse(localStorage.getItem('mcet_locked_users') ||'[]');
+  const deleted = JSON.parse(localStorage.getItem('mcet_deleted_users')||'[]');
+  if (deleted.includes(rawId)) { showMsg('This account has been removed.', true); btn.disabled=false; btn.textContent='Sign In →'; return; }
+  if (locked.includes(rawId))  { showMsg('Account locked. Contact admin.', true); btn.disabled=false; btn.textContent='Sign In →'; return; }
+
+  // Hash password with MD5 before sending — never send plaintext
+  const hash = window.hashPw(plain);
+
+  // Try live Node API first
+  let result = await window.apiPost('/login', { id: rawId, password_hash: hash, role: loginRole });
+
+  // Offline fallback — uses data.js
+  if (!result.success && result._offline) {
+    result = offlineAuth(rawId, hash, loginRole);
+    result._offline = true;
+  }
+
+  if (result.success) {
+    const user = result.user;
+    window.setSession(user);
+
+    // Store marks + attendance from login response
+    if (result.marks)      localStorage.setItem('liveMarks_'+user.id,      JSON.stringify(result.marks));
+    if (result.attendance) localStorage.setItem('liveAtt_'+user.id,        JSON.stringify(result.attendance));
+
+    // Log locally
+    const log = JSON.parse(localStorage.getItem('mcet_login_log')||'[]');
+    log.unshift({ userId:user.id, name:user.name, role:user.role, action:'LOGIN_SUCCESS', time:new Date().toISOString() });
+    localStorage.setItem('mcet_login_log', JSON.stringify(log.slice(0,200)));
+
+    showMsg('✓ Welcome, '+user.name+'! Redirecting…', false);
+    const dest = { student:'student.html', staff:'staff.html', admin:'admin.html' };
+    setTimeout(() => { window.location.href = dest[user.role] || 'student.html'; }, 700);
+  } else {
+    localAttempts++;
+    const rem = Math.max(0, 5 - localAttempts);
+    const warn = document.getElementById('attemptWarn');
+    warn.textContent = rem > 0 ? `${rem} attempt(s) remaining before lockout` : '';
+    warn.style.display = localAttempts >= 1 ? 'block' : 'none';
+    showMsg(result.error || 'Invalid credentials.', true);
+    if (localAttempts >= 5) {
+      const lk = JSON.parse(localStorage.getItem('mcet_locked_users')||'[]');
+      if (!lk.includes(rawId)) { lk.push(rawId); localStorage.setItem('mcet_locked_users', JSON.stringify(lk)); }
+      showMsg('Account locked. Contact admin.', true);
+      btn.textContent = '🔒 Locked'; return;
+    }
+    btn.disabled=false; btn.textContent='Sign In →';
+  }
+}
+
+document.addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>
